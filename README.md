@@ -2,18 +2,18 @@
 
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist reads its IMU, a random-forest classifier running on the board recognizes six movements, and an APA102 LED strip changes color for each one.
 
-| movement | what it is | default LED color |
+| movement | default LED color | RGB |
 |---|---|---|
-| `still` | arm at rest | green |
-| `updown` | vertical motion | cyan |
-| `horizontal` | side-to-side or front-to-back (recorded as `leftright` and `frontback`, merged for training) | orange |
-| `diagonal` | diagonal sweep | magenta |
-| `circle_x` | circle in the horizontal plane | yellow |
-| `circle_y` | circle in the vertical plane | blue |
+| `still` | white | (255, 255, 255) |
+| `push` | red | (255, 0, 0) |
+| `roll` | orange | (255, 160, 0) |
+| `rainbow` | green | (0, 255, 0) |
+| `sweep` | cyan | (0, 255, 255) |
+| `diagonal` | purple | (160, 0, 255) |
 
-Note: yellow and orange look essentially the same, this was my quick "hack" to merge the two categories for now. If we change the categories, these colors should be changed to be more distinct.
+`still` is white because it is the rest state and fades cleanly into any other color. Class names come from the `label` column of the recordings and must match the keys of `DEFAULTS` in `tools/export_model.py`; a class without an entry there gets a fallback color and a note is printed at export time.
 
-**Status:** data collection, offline evaluation, model export and fully on-board classification with LED output all work. The board needs only power once flashed. Accuracy isn't great, and there is a fading effect to transition between LED colors. 
+**Status:** data collection, offline evaluation, model export and fully on-board classification with LED output all work. The board needs only power once flashed. All LEDs show one solid color at a time, and the color fades between movements.
 
 ---
 
@@ -24,7 +24,7 @@ Note: yellow and orange look essentially the same, this was my quick "hack" to m
 | `src/main.cpp` | firmware: IMU sampling, feature extraction, forest, smoothing, LED output |
 | `src/model.h` | **generated** by `tools/export_model.py` (trees, class names, default colors, window constants). Never edit by hand. Commit it after exporting |
 | `src/wb_features.h` | C++ port of the feature code in `train.py`. Must compute the same numbers as Python |
-| `src/patterns.h`, `src/apa102.h` | LED pattern rendering and APA102 strip driver |
+| `src/color.h`, `src/apa102.h` | RGB helpers (`fill_solid`) and the APA102 strip driver |
 | `src/train/train.py` | feature definitions, training recipes, evaluation (and imported by the export script) |
 | `src/train/collect.py` | records one labeled 30 s IMU recording to `data/` |
 | `tools/export_model.py` | trains the final model and writes `src/model.h` |
@@ -51,7 +51,7 @@ In each new terminal, run `source venv/bin/activate` from the repo folder.
 
 ```
 record data  ->  train.py (evaluate)  ->  export_model.py  ->  flash firmware
-collect.py       pick RECIPE, EXCLUDE      writes src/model.h   board runs on its own
+collect.py       pick RECIPE              writes src/model.h   board runs on its own
 ```
 
 Re-run the last three steps whenever you add recordings, change `EXCLUDE`, change features, or change the window settings.
@@ -65,27 +65,26 @@ Flash the **logger** build (it streams raw IMU data over USB), click the plug ic
 One command records one movement:
 
 ```bash
-python3 src/train/collect.py still --session s13
-python3 src/train/collect.py updown --session s13
-python3 src/train/collect.py circle_x --session s13
+python3 src/train/collect.py still --session s1
+python3 src/train/collect.py push --session s1
+python3 src/train/collect.py roll --session s1
 ```
 
 - Each run counts down 5 seconds, then records 30 seconds. Do the movement continuously until it says `Saved`.
 - Use a **new `--session` tag every time the band is taken off and put back on**. Sessions stand in for different orientations or wearers, and the evaluation depends on them.
 - Keep the board mounted the same way every time within a session.
-- Try to record **every movement in every session**.
-- Horizontal motion is recorded as `leftright` and `frontback`. Training merges both into `horizontal`.
+- Record **every movement in every session**. The evaluation assumes each session contains all classes.
 
 ### Data format
 
-Each file in `data/` is a CSV with columns `ax, ay, az, gx, gy, gz, label, session` (acceleration in g, gyro in deg/s, about 89 samples per second). File names look like `circle_x_s11_1794710971.csv` (label, session, timestamp), so recording the same movement twice in a session adds a file instead of overwriting.
+Each file in `data/` is a CSV with columns `ax, ay, az, gx, gy, gz, label, session` (acceleration in g, gyro in deg/s, about 89 samples per second). File names look like `push_s3_1794710971.csv` (label, session, timestamp), so recording the same movement twice in a session adds a file instead of overwriting.
 
 The first and last 100 samples (`TRIM`) of every recording are dropped, so you can start the movement a little early or stop a little late.
 
 ### Replacing or adding data
 
 - **Add data:** record with a new session tag, then re-run training and export.
-- **Replace everything:** move or delete the old CSVs in `data/`, record the new ones, then re-run training and export. Check `SESSION_SHIFT` (below) because it is specific to the current dataset.
+- **Replace everything:** move or delete the old CSVs in `data/`, record the new ones, then re-run training and export. Update `DEFAULTS` in `export_model.py` if the class names changed.
 - **Replace one bad recording:** record it again (same label and session tag), then either delete the bad CSV or add its file name to `EXCLUDE`.
 
 ---
@@ -96,24 +95,25 @@ The first and last 100 samples (`TRIM`) of every recording are dropped, so you c
 python3 src/train/train.py
 ```
 
-It reads every CSV in `data/`, cuts it into overlapping windows, computes features, and prints a table:
+It reads every CSV in `data/`, cuts it into overlapping windows, computes features, runs leave-one-session-out evaluation for every recipe, and prints a summary table:
 
 ```
-recipe                  blocked     LOSO
-base+shape                0.xxx    0.xxx
-+gravity                  0.xxx    0.xxx
-+gravity+aug              0.xxx    0.xxx
-+gravity+phase+aug        0.xxx    0.xxx
+recipe                    LOSO  LOSO+soft  flips/min raw  -> soft
+base+shape                0.xxx      0.xxx           xx.x     xx.x
++gravity                  0.xxx      0.xxx           xx.x     xx.x
++gravity+aug              0.xxx      0.xxx           xx.x     xx.x
++gravity+phase+aug        0.xxx      0.xxx           xx.x     xx.x
 ```
 
 ### What the numbers mean
 
-| column | what it tests | how to read it |
-|---|---|---|
-| `blocked` | each recording is cut into 5 time blocks; the model is tested on one block after training on the others (windows next to the test block are dropped so overlapping windows can't leak) | optimistic. Measures how well it knows movements it has seen in the same session |
-| `LOSO` | leave-one-session-out: train on all sessions but one, test on the held-out one | **the number that matters.** Approximates a new orientation or wearer the model never saw |
+| column | meaning |
+|---|---|
+| `LOSO` | leave-one-session-out: train on all sessions but one, test on the held-out one, one forest prediction per window. **The number that matters.** It approximates a new orientation or wearer the model never saw |
+| `LOSO+soft` | the same predictions passed through the soft vote the board uses (see below), so it shows what the LEDs would actually do |
+| `flips/min raw`, `-> soft` | label changes per minute before and after the soft vote. Each recording holds one gesture, so every change is flicker |
 
-Accuracy is per window (about 0.9 s each), before the board's smoothing. A wide gap between `blocked` and `LOSO` means the model works for sessions it has seen but doesn't generalize to new ones, which usually means more varied data is needed.
+Accuracy is per window (30 samples, about 0.34 s each). A big gap between a recipe's LOSO and what you see on the wrist usually means the training sessions were too similar to how the band is really worn, so more varied data is needed.
 
 ### Recipes
 
@@ -122,41 +122,33 @@ Accuracy is per window (about 0.9 s each), before the board's smoothing. A wide 
 | `base+shape` | 56 basic statistics + 13 motion-shape features |
 | `+gravity` | adds 13 gravity-frame features (rotation-invariant about gravity) |
 | `+gravity+aug` | same features, training also uses randomly rotated copies of each window |
-| `+gravity+phase+aug` | adds 8 phase features (needs an FFT on the board) |
+| `+gravity+phase+aug` | adds 8 phase features (extra DFT work on the board) |
 
-Choose the recipe with the best LOSO, but only accept a bigger feature group if it helps by several points. `RECIPE` in `tools/export_model.py` is set to `+gravity+aug`: the phase features gave only about +1.5 points and the firmware does not compute them, so don't switch to a phase recipe unless `wb_features.h` implements them.
+Choose the recipe with the best LOSO, but only accept a bigger feature group if it helps by several points. `RECIPE` in `tools/export_model.py` is set to `+gravity+aug`. The dominant-frequency features (`domfreq_*`) are left out of every recipe by `DROP_PREFIXES` in `train.py`. The firmware implements the phase features too, but skips that computation when the exported forest doesn't use them (`MODEL_USES_PHASE` in `model.h`).
 
-### Reference results (from earlier runs, for comparison)
+### Diagnostics
 
-With a 100-sample window the best recipe scored about 0.81 LOSO per window (about 0.85 with 5-vote smoothing), and a 64-sample window dropped it to about 0.76. The main confusions are:
-- `circle_x` vs `horizontal` (the biggest one)
-- `diagonal` vs `updown` and `circle_y`
-
-If these numbers change a lot after new data, look at the data first (mislabeled or oddly recorded files).
+After the table, `train.py` prints details for the best recipe: confusion matrices for the overall run and the soft vote, the **most confused pairs** of movements (use this when choosing colors: confusable movements look better on neighboring hues, so a wrong call fades instead of flashing), the weakest sessions, the worst individual recordings, a sweep of soft-vote settings, and the top feature importances.
 
 ### `EXCLUDE`: leaving out bad recordings
 
-`EXCLUDE` in `train.py` is a set of file names (not paths) that are ignored for both training and evaluation. The files stay in `data/`.
+`EXCLUDE` in `train.py` is a set of file names (not paths) that are ignored for both training and evaluation. The files stay in `data/`. It is currently empty (`set()`).
 
 ```python
 EXCLUDE = {
-    "circle_x_s11_1794710971.csv",
-    "frontback_s6_1794701141.csv",
-    "updown_s6_1794701021.csv",
-    "frontback_s4_1794698684.csv",
+    "push_s4_1794698684.csv",
 }
 ```
 
-These four were 82 to 99 percent misclassified when held out and look mislabeled or recorded differently. Treat it as a stopgap: re-record them instead of quietly dropping data, then remove the names. Set it to `set()` to use every file. Changing `EXCLUDE` changes the model, so re-run `export_model.py`.
+Use it for recordings that are mostly misclassified when held out and look mislabeled or recorded differently (the "worst recordings" list helps find them). Treat it as a stopgap: re-record instead of quietly dropping data, then remove the name. Changing `EXCLUDE` changes the model, so re-run `export_model.py`.
 
 ### Other settings in `train.py`
 
 | setting | meaning |
 |---|---|
-| `WIN`, `STRIDE` | window length and step in samples (currently `WIN = 80`, `STRIDE = 25`; about 89 samples per second). **Must match the firmware**, see below |
-| `MERGE` | labels combined into one class (`leftright`, `frontback` -> `horizontal`) |
-| `SESSION_SHIFT` | renumbers `frontback` sessions by +6 (s1 -> s7 ...) so each session has one file per class and LOSO can test `horizontal` in every session. It only affects grouping, never features. Revisit it when you add sessions, and set it to `{}` if every session already has all classes |
-| `AUG_COPIES`, `YAW_DEG`, `TILT_DEG` | augmentation for the `+aug` recipes. Yaw is kept small on purpose because circles and diagonals can depend on direction in the horizontal plane |
+| `WIN`, `STRIDE` | window length and step in samples (currently `WIN = 30`, `STRIDE = 12`; about 89 samples per second). **Must match the firmware**, see below |
+| `SOFT_*` | the soft-vote constants. Keep equal to the matching constants in `main.cpp` so the evaluation simulates the board |
+| `AUG_COPIES`, `YAW_DEG`, `TILT_DEG` | augmentation for the `+aug` recipes. Yaw is kept small on purpose because movements can depend on direction in the horizontal plane |
 | `make_model()` | random forest, 50 trees, depth 12 |
 
 ---
@@ -167,22 +159,11 @@ These four were 82 to 99 percent misclassified when held out and look mislabeled
 python3 tools/export_model.py
 ```
 
-It trains the final model on all (non-excluded) data with the `RECIPE` set at the top of the file, flattens the trees into arrays, and writes `src/model.h`. That file contains the trees, the class names (in alphabetical order: `circle_x, circle_y, diagonal, horizontal, still, updown`), the default LED colors, and the window constants (`MODEL_WIN`, `MODEL_STRIDE`, `MODEL_SAMPLE_HZ`, ...). Then upload the classifier firmware. **Commit `src/model.h` after exporting.**
+It trains the final model on all (non-excluded) data with the `RECIPE` set at the top of the file, flattens the trees into arrays, and writes `src/model.h`. That file contains the trees, the class names (in alphabetical order: `diagonal, push, rainbow, roll, still, sweep`), the default LED colors (`DEFAULT_COLORS`), and the window constants (`MODEL_WIN`, `MODEL_STRIDE`, `MODEL_SAMPLE_HZ`, ...). Then upload the classifier firmware. **Commit `src/model.h` after exporting.**
 
 ### LED color mapping
 
-Colors live in `DEFAULTS` in `tools/export_model.py` and are baked into `model.h` at export time:
-
-| movement | RGB | color |
-|---|---|---|
-| `still` | (0, 255, 0) | green |
-| `updown` | (0, 255, 255) | cyan |
-| `horizontal` | (255, 160, 0) | orange |
-| `diagonal` | (255, 0, 255) | magenta |
-| `circle_x` | (255, 255, 0) | yellow |
-| `circle_y` | (0, 0, 255) | blue |
-
-`BRIGHTNESS = 30` (0 to 255) sets the default brightness for all of them. The firmware also caps brightness at `MAX_BRIGHTNESS = 160` in `main.cpp`. Every movement currently uses pattern type `0` (solid); the other types in `patterns.h` are `1` pulse, `2` chase, `3` strobe and `4` rainbow. To change a pattern type, edit the leading `0` in the line that builds `defaults` in `export_model.py`.
+Colors live in `DEFAULTS` in `tools/export_model.py` and are baked into `model.h` at export time (see the table at the top). `BRIGHTNESS = 30` (0 to 255) sets the brightness for all of them. The firmware also caps brightness at `MAX_BRIGHTNESS = 160` in `main.cpp`.
 
 To change colors or brightness, edit `export_model.py`, export, and upload again.
 
@@ -191,13 +172,13 @@ To change colors or brightness, edit `export_model.py`, export, and upload again
 ## 4. How the firmware works (`src/main.cpp`)
 
 1. **Sampling.** The IMU is read at about 89 Hz (`MODEL_SAMPLE_HZ`), paced by a timer so the rate matches the recordings. The I2C bus runs at 400 kHz.
-2. **Window.** The latest `WIN` samples sit in a ring buffer. Every `STRIDE` samples (25, about 0.28 s) the window is classified.
+2. **Window.** The latest `WIN` samples (30, about 0.34 s) sit in a ring buffer. Every `STRIDE` samples (12, about 0.13 s) the window is classified.
 3. **Features.** `wb::compute_features()` (in `wb_features.h`) computes the same features as `train.py`.
 4. **Forest.** `treeVotes()` walks all 50 trees; the result is the fraction of trees voting for each movement.
 5. **Soft vote.** The fractions are averaged over time (an exponential moving average, `score[]`). The shown movement changes only when a new movement is clearly ahead:
    - *slow path:* leads the current movement by `SWITCH_MARGIN`, has at least `MIN_SCORE`, and `HOLD_PREDS` predictions have passed since the last switch;
    - *fast path:* has at least `FAST_SCORE` and leads by `FAST_MARGIN`, with no hold. It lets clear changes through sooner.
-6. **LED color.** A second, faster-smoothed score (`cscore[]`) drives the color, as a mix of all movement colors weighted by their scores. The strip starts fading toward a new color before the official switch, which hides some of the latency. The pattern type and brightness follow the official movement. About 60 frames per second.
+6. **LED color.** The strip shows one solid color and fades between **two** colors at a time (a blend of several looks muddy). A second, faster-smoothed score (`cscore[]`) picks the target color, so the strip can start fading toward a new movement before the official switch, which hides some latency. When the official movement changes, the target jumps to it. The displayed color eases toward the target each frame (about 60 per second). Brightness follows the official movement.
 7. **Failure.** If the IMU does not start, the strip turns solid red and stops.
 
 ### Tunable constants (top of `main.cpp`)
@@ -206,20 +187,22 @@ To change colors or brightness, edit `export_model.py`, export, and upload again
 |---|---|---|
 | `NUM_LEDS` | 60 | set to your strip's length |
 | `MAX_BRIGHTNESS` | 160 | brightness cap to protect the battery and regulator |
-| `EMA_ALPHA` | 0.6 | higher = smoother, more delay |
-| `SWITCH_MARGIN` | 0.3 | higher = fewer false switches, more delay |
-| `MIN_SCORE` | 0.35 | minimum support for a slow-path switch |
-| `HOLD_PREDS` | 2 | predictions between switches (2 = about 0.56 s) |
+| `EMA_ALPHA` | 0.63 | higher = smoother, more delay |
+| `SWITCH_MARGIN` | 0.15 | higher = fewer false switches, more delay |
+| `MIN_SCORE` | 0.3 | minimum support for a slow-path switch |
+| `HOLD_PREDS` | 2 | predictions between switches (2 = about 0.27 s) |
 | `FAST_SCORE`, `FAST_MARGIN` | 0.55, 0.15 | confident switches skip the hold. Set `FAST_SCORE` above 1.0 to disable |
-| `COLOR_ALPHA` | 0.25 | color smoothing (lower = faster color, more jitter) |
-| `COLOR_EASE` | 0.4 | per-frame fade speed of the color |
+| `COLOR_ALPHA` | 0.25 | color-score smoothing (lower = faster color, more jitter) |
+| `COLOR_SWITCH`, `COLOR_LEAD` | 0.45, 0.10 | a new target color needs this color score and this lead over the current target |
+| `COLOR_EASE` | 0.15 | per-frame fade speed (lower = longer, smoother fade) |
 
-Reducing flicker and reducing delay pull against each other. If the LEDs flicker between movements, raise `EMA_ALPHA` or `SWITCH_MARGIN`. If switching feels slow, lower them or `HOLD_PREDS`. These constants only need a firmware upload, not a re-export. Your earlier flicker evaluation on recorded data showed that this soft vote cut label flips per minute by roughly 4 times compared with a plain 5-vote majority.
+Reducing flicker and reducing delay pull against each other. If the LEDs flicker between movements, raise `EMA_ALPHA` or `SWITCH_MARGIN`. If switching feels slow, lower them or `HOLD_PREDS`, or raise `COLOR_EASE`. These constants only need a firmware upload, not a re-export. The `SOFT_*` values in `train.py` must be changed to match, so that `train.py` can evaluate them.
 
 ### Keeping Python and C++ in sync
 
-- **`WIN` in `train.py` must equal `WIN` in `wb_features.h`**, and the export writes the same value into `model.h`. `main.cpp` has `static_assert`s that stop the build if they disagree. After changing `WIN` or `STRIDE`, edit `wb_features.h` if needed, re-run `export_model.py`, and re-upload. (The comments in `main.cpp` still mention a 100-sample window and a 0.28 s stride; they're only comments.)
-- **If you change a feature in `train.py`, change it identically in `wb_features.h`.** The `static_assert`s only check sizes, not values. The old boot-time self-test that compared C++ features to Python was removed along with the other debug code, so a mismatch would now show up only as bad accuracy on the board. If this happens, check `git history` for the self-test and bring it back temporarily.
+- **`WIN` in `train.py` must equal `WIN` in `wb_features.h`**, and the export writes the same value into `model.h`. `main.cpp` has `static_assert`s that stop the build if the window length, feature count or `DOM_BINS` disagree. After changing `WIN` or `STRIDE`, edit `wb_features.h` if needed, re-run `export_model.py`, and re-upload.
+- **If you change a feature in `train.py`, change it identically in `wb_features.h`.** The `static_assert`s only check sizes, not values. There is no boot-time self-test comparing C++ features to Python, so a mismatch would show up only as bad accuracy on the board. If this happens, check the git history for the old self-test and bring it back temporarily.
+- **The `SOFT_*` constants in `train.py` must equal the soft-vote constants in `main.cpp`** (`EMA_ALPHA`, `SWITCH_MARGIN`, `MIN_SCORE`, `HOLD_PREDS`, `FAST_SCORE`, `FAST_MARGIN`).
 
 ---
 
@@ -234,6 +217,8 @@ Connect the APA102 LED wires to the Nano 33 BLE Sense Rev2:
 - Ground to Ground
 - Input voltage to 5V out
 
+The strip wants 5 V power and 5 V-level signals, so use a level shifter on D11 and D13 and connect the strip's ground to the Nano's ground.
+
 To check the LEDs on their own: install the Arduino IDE, select the board, install the Adafruit DotStar library (Tools > Manage Libraries), and run Files > Examples > Adafruit DotStar > onboard.
 
 ---
@@ -243,14 +228,11 @@ To check the LEDs on their own: install the Arduino IDE, select the board, insta
 - **No serial port, or it hangs:** close the Serial Monitor, or unplug and replug the board. If upload fails, double-tap the reset button and retry.
 - **Python or pip is very slow:** the venv or repo is in an iCloud-synced folder. Move it.
 - **Build error `model.h is missing`:** run `python3 tools/export_model.py`.
+- **Build error about `DEFAULT_PATTERNS` or `patterns.h`:** `model.h` was generated by an older `export_model.py`. Re-run it.
 - **Build error from a `static_assert`:** `wb_features.h` and `model.h` disagree on window length, feature count or `DOM_BINS`. Fix `wb_features.h` and re-export.
 - **Strip turns solid red:** the IMU did not initialize. Unplug and replug the board.
+- **Colors look wrong (red and blue swapped, for example):** swap the byte order in `Apa102::show()` in `apa102.h`.
 - **LEDs flicker or react slowly:** see the tunable constants above.
 - **Accuracy is fine in `train.py` but poor on the wrist:** the band is mounted differently from the training sessions, or the movements differ from how they were recorded. Record a new session in the way the band is actually worn.
 
 ---
-
-## Next steps
-
-- Collect new training data with specific movements in mind (either for specific dance moves or for particular motions within each class). Once this is done we can edit/remove the EXCLUDE files in train.py
-- Make it wireless (powered by a battery pack & portable)
