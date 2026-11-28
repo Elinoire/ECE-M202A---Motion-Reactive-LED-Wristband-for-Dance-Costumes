@@ -15,19 +15,15 @@ Recipes (CONFIGS below):
   +gravity+phase+aug    also adds phase features (needs extra DFT work on the board)
 
 Diagnostics printed for the best recipe (by raw LOSO):
-  * which ORIGINAL label (leftright vs frontback) is confused with circle_x
+  * MOST CONFUSED PAIRS of movements (use it to choose LED colors: confusable movements
+    should get neighboring hues so a wrong call fades instead of flashing)
   * the weakest sessions' confusion matrices and the worst individual recordings
-  * FLICKER: majority vote vs soft vote, as accuracy and flips/min. Each recording
-    holds ONE gesture, so every label change is flicker.
-  * what accuracy would be if horizontal and circle_x were ONE class
+  * FLICKER: raw vs soft vote, as accuracy and flips/min. Each recording holds ONE
+    gesture, so every label change is flicker.
   * top feature importances
 
-Labels leftright + frontback are merged into "horizontal" (MERGE) for training, but the
-original names are kept for the diagnostics.
-
-Other scripts import from this file: tools/export_model.py (CONFIGS, group_columns,
-load_data, make_model, FEATURE_NAMES, SMOOTH, ...) and tools/wbcommon.py (window_features,
-EXCLUDE, MERGE, ...). Keep those names.
+tools/export_model.py imports from this file (CONFIGS, group_columns, load_data,
+make_model, _train_matrix, FEATURE_NAMES, SAMPLE_HZ, WIN, STRIDE, DOM_BINS). Keep those names.
 
 Usage (repo root):  python3 src/train/train.py
 """
@@ -41,53 +37,39 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 
 # ---------------------------------------------------------------- settings
 SAMPLE_HZ = 89
-WIN = 80
-STRIDE = 25
+WIN = 30
+STRIDE = 12
 DOM_BINS = 12
 TRIM = 100
-SMOOTH = 5                       # old majority-vote size: baseline in the flicker table, read by export_model.py
 N_WEAK_SESSIONS = 3
 N_WORST_FILES = 10
+N_TOP_PAIRS = 8                  # rows in the most-confused-pairs list
 TRAIN_GLOB = "data/*.csv"
 EPS = 1e-9
 
 # Soft vote settings (must match the constants in main.cpp).
-# HOLD is counted in predictions: one prediction = STRIDE / SAMPLE_HZ = 0.28 s.
-SOFT_ALPHA = 0.6
-SOFT_MARGIN = 0.3
-SOFT_MIN_SCORE = 0.35
+# HOLD is counted in predictions: one prediction = STRIDE / SAMPLE_HZ = 0.13 s.
+SOFT_ALPHA = 0.63
+SOFT_MARGIN = 0.15
+SOFT_MIN_SCORE = 0.3
 SOFT_HOLD = 2
 # Fast switch: if the new class is already clearly ahead, switch without waiting
 # for the hold or the full margin. None disables it (the sweep compares both).
-SOFT_FAST_SCORE = 0.55
+SOFT_FAST_SCORE = 0.55 
 SOFT_FAST_MARGIN = 0.15
 
-# Augmentation. Yaw is kept SMALL on purpose: circle_x vs circle_y vs diagonal
-# may depend on direction in the horizontal plane, and a full 360 deg yaw
-# rotation could blur them. Raise YAW_DEG only if LOSO says it helps.
+# Augmentation. Yaw is kept SMALL on purpose: movements may depend on direction in the
+# horizontal plane, and a full 360 deg yaw rotation could blur them. Raise YAW_DEG only
+# if LOSO says it helps.
 AUG_COPIES = 2
 YAW_DEG = 30
 TILT_DEG = 15
 SEED = 0
 
-# Labels to merge. Anything not listed keeps its own name.
-MERGE = {"leftright": "horizontal", "frontback": "horizontal"}
-
-# Session regrouping (used only for LOSO grouping and the per-session reports,
-# never as a feature). Horizontal data exists only in s1-s6, so this shifts every
-# frontback file forward by 6 session numbers: leftright covers s1-s6, frontback
-# covers s7-s12, and every session has one file per class. {} = sessions as recorded.
-SESSION_SHIFT = {"frontback": 6}
-
-# Recordings to leave out entirely (file names, not paths). These four were
-# 82-99% misclassified in LOSO and look mislabeled or recorded differently.
-# Re-record rather than quietly dropping data. Set to set() to use every file.
-EXCLUDE = {
-    "circle_x_s11_1794710971.csv",
-    "frontback_s6_1794701141.csv",
-    "updown_s6_1794701021.csv",
-    "frontback_s4_1794698684.csv",
-}
+# Recordings to leave out entirely (file names, not paths), e.g. ones that were
+# 80%+ misclassified in LOSO and look mislabeled. Re-record rather than quietly
+# dropping data.
+EXCLUDE = set()
 
 # Feature column groups (sizes are asserted at load time).
 GROUP_SIZES = {"base": 56, "shape": 13, "grav": 13, "phase": 8}
@@ -281,19 +263,17 @@ def rotate_window(w, rng):
 def load_data():
     rng = np.random.default_rng(SEED)
     files = sorted(glob.glob(TRAIN_GLOB))
-    skipped = [p for p in files if os.path.basename(p) in EXCLUDE]
-    files = [p for p in files if os.path.basename(p) not in EXCLUDE]
     if EXCLUDE:
+        skipped = [p for p in files if os.path.basename(p) in EXCLUDE]
+        files = [p for p in files if os.path.basename(p) not in EXCLUDE]
         print(f"  excluding {len(skipped)} of {len(EXCLUDE)} listed files: "
               f"{[os.path.basename(p) for p in skipped]}")
     data = []
     for i, path in enumerate(files, 1):
         df = pd.read_csv(path)
         arr = df[["ax", "ay", "az", "gx", "gy", "gz"]].to_numpy()[TRIM:-TRIM]
-        raw = df["label"].iloc[0]
+        label = df["label"].iloc[0]
         session = str(df["session"].iloc[0])
-        if raw in SESSION_SHIFT:
-            session = f"s{int(session.lstrip('s')) + SESSION_SHIFT[raw]}"
         wins = [arr[s:s + WIN] for s in range(0, len(arr) - WIN + 1, STRIDE)]
         if not wins:
             print(f"  skipping {path}: too short")
@@ -302,8 +282,7 @@ def load_data():
         Fa = np.array([[window_features(rotate_window(w, rng))
                         for _ in range(AUG_COPIES)] for w in wins])
         assert F.shape[1] == sum(GROUP_SIZES.values()) == len(FEATURE_NAMES), F.shape
-        data.append({"F": F, "Faug": Fa, "raw": raw, "label": MERGE.get(raw, raw),
-                     "session": session, "path": path})
+        data.append({"F": F, "Faug": Fa, "label": label, "session": session, "path": path})
         print(f"  [{i}/{len(files)}] {path}: {len(wins)} windows", end="\r")
     print(" " * 80, end="\r")
     return data
@@ -341,18 +320,6 @@ def loso(data, cols, use_aug):
         frac[te] = vote_frac(clf, F[te][:, cols])
     pred = classes[frac.argmax(1)]          # hard vote, ties -> lowest index, like the board
     return y, pred, g, seg, frac
-
-
-def smooth(pred, segs, k=SMOOTH):
-    """Causal majority vote over the last k predictions within each segment."""
-    out = pred.copy()
-    for s in np.unique(segs):
-        idx = np.where(segs == s)[0]                  # contiguous, in time order
-        p = pred[idx]
-        for i in range(len(p)):
-            vals, counts = np.unique(p[max(0, i - k + 1):i + 1], return_counts=True)
-            out[idx[i]] = vals[counts.argmax()]
-    return out
 
 
 def soft_vote(frac, segs, alpha=SOFT_ALPHA, margin=SOFT_MARGIN,
@@ -406,37 +373,24 @@ def report(name, y_true, y_pred, groups, classes):
     print(confusion_matrix(y_true, y_pred, labels=classes))
 
 
-def diagnose_merged(raw, p, g):
-    """Which original label (e.g. leftright vs frontback) is getting confused?"""
-    raws = sorted(r for r in MERGE if (raw == r).any())
-    if not raws:
-        return
-    print("\n--- merged-class diagnostic (LOSO, raw predictions) ---")
-    tops = {}
-    for r in raws:
-        m = raw == r
-        vals, counts = np.unique(p[m], return_counts=True)
-        order = sorted(zip(vals, counts), key=lambda t: -t[1])
-        print(f"  {r:<10} (n={m.sum()}) predicted as: "
-              + ", ".join(f"{v} {c / m.sum():.0%}" for v, c in order))
-        wrong = [(v, c) for v, c in order if v != MERGE[r]]
-        tops[r] = wrong[0][0] if wrong else None
-    print("\n  per session: % predicted correctly, and % predicted as its top wrong class")
-    head = f"  {'session':<8}"
-    for r in raws:
-        head += f"{r + ' ok':>16}{'-> ' + (tops[r] or '-'):>16}"
-    print(head)
-    for s in sorted(set(g)):
-        row = f"  {s:<8}"
-        for r in raws:
-            m = (raw == r) & (g == s)
-            if not m.any():
-                row += f"{'n/a':>16}{'n/a':>16}"
-                continue
-            ok = (p[m] == MERGE[r]).mean()
-            wr = (p[m] == tops[r]).mean() if tops[r] is not None else 0.0
-            row += f"{ok:>16.0%}{wr:>16.0%}"
-        print(row)
+def confused_pairs(y, p, classes):
+    """Rank pairs of movements by how often they are swapped (either direction).
+
+    The rate is (A called B + B called A) / (all windows of A and B). Use it to choose
+    LED colors: put frequently confused movements on NEIGHBORING hues (red, yellow, green,
+    cyan, blue, magenta around the ring) so a wrong call fades instead of flashing, and keep
+    complementary hues (red/cyan, yellow/blue, green/magenta) for pairs that rarely swap.
+    """
+    cm = confusion_matrix(y, p, labels=classes)
+    n = cm.sum(1)
+    pairs = [((cm[i, j] + cm[j, i]) / max(n[i] + n[j], 1), classes[i], classes[j])
+             for i in range(len(classes)) for j in range(i + 1, len(classes))]
+    print("\n--- most confused pairs (LOSO, raw predictions) ---")
+    print(f"  {'movement A':<14}{'movement B':<14}{'swapped':>8}")
+    for rate, a, b in sorted(pairs, reverse=True)[:N_TOP_PAIRS]:
+        print(f"  {a:<14}{b:<14}{rate:>8.1%}")
+    print("  (the board's smoothing hides many of these, but the top pairs are the colors "
+          "most likely to flash into each other)")
 
 
 def weak_sessions(y, p, g, classes):
@@ -460,22 +414,19 @@ def worst_files(data, y, p, seg):
             top = f"{vals[counts.argmax()]} ({counts.max() / m.sum():.0%})"
         else:
             top = "-"
-        rows.append(((p[m] == y[m]).mean(), d["path"], d["raw"], d["session"], top))
+        rows.append(((p[m] == y[m]).mean(), d["path"], d["label"], d["session"], top))
     rows.sort(key=lambda r: r[0])
     print(f"\n--- {N_WORST_FILES} worst recordings (LOSO, raw predictions) ---")
     print(f"  {'acc':>5}  {'session':<8}{'true label':<12}{'mostly predicted as':<24}file")
-    for acc, path, raw, session, top in rows[:N_WORST_FILES]:
-        print(f"  {acc:>5.2f}  {session:<8}{raw:<12}{top:<24}{path}")
+    for acc, path, label, session, top in rows[:N_WORST_FILES]:
+        print(f"  {acc:>5.2f}  {session:<8}{label:<12}{top:<24}{path}")
 
 
 def soft_vote_sweep(y, p, frac, seg, classes):
-    """Flicker (flips/min) and accuracy: raw, majority vote, soft vote variants."""
-    print("\n--- flicker: majority vote vs soft vote (LOSO) ---")
+    """Flicker (flips/min) and accuracy: raw vs soft vote variants."""
+    print("\n--- flicker: raw vs soft vote (LOSO) ---")
     print(f"  {'method':<34}{'accuracy':>9}{'flips/min':>11}")
     print(f"  {'raw':<34}{accuracy_score(y, p):>9.3f}{flips_per_min(p, seg):>11.1f}")
-    pm = smooth(p, seg)
-    print(f"  {f'majority vote (k={SMOOTH}, old)':<34}"
-          f"{accuracy_score(y, pm):>9.3f}{flips_per_min(pm, seg):>11.1f}")
     q = classes[soft_vote(frac, seg)]
     print(f"  {'soft vote (firmware settings)':<34}"
           f"{accuracy_score(y, q):>9.3f}{flips_per_min(q, seg):>11.1f}")
@@ -497,14 +448,6 @@ def soft_vote_sweep(y, p, frac, seg, classes):
             print(f"  {label:<34}{accuracy_score(y, q):>9.3f}{flips_per_min(q, seg):>11.1f}")
     print(f"  (fast margin = {SOFT_FAST_MARGIN}; lower fast_score = earlier switches. Pick the lowest "
           "value whose accuracy and flips/min stay close to the fast=None row.)")
-
-
-def merged_what_if(y, p, ps):
-    f = lambda a: np.where(np.isin(a, ["horizontal", "circle_x"]), "horizontal_or_circle_x", a)
-    print("\n--- what if horizontal and circle_x were ONE class? (LOSO) ---")
-    print(f"  raw accuracy        {accuracy_score(f(y), f(p)):.3f}   (now {accuracy_score(y, p):.3f})")
-    print(f"  soft-vote accuracy  {accuracy_score(f(y), f(ps)):.3f}   (now {accuracy_score(y, ps):.3f})")
-    print("  (evaluation-only: a model trained with them merged could do slightly better)")
 
 
 def main():
@@ -541,12 +484,10 @@ def main():
     report(f"LOSO + soft vote (firmware settings), '{bname}'", y, ps, g, classes)
 
     # -------------------------------------------------------- diagnostics
-    raw = np.concatenate([[d["raw"]] * len(d["F"]) for d in data])
-    diagnose_merged(raw, p, g)
+    confused_pairs(y, p, classes)
     weak_sessions(y, p, g, classes)
     worst_files(data, y, p, seg)
     soft_vote_sweep(y, p, frac, seg, classes)
-    merged_what_if(y, p, ps)
 
     # --------------------------------------------------- feature importance
     cols = group_columns(bgroups)

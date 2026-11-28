@@ -4,7 +4,7 @@ export it as C++ for the board.
 Usage (repo root, venv active):  python3 tools/export_model.py
 
 Writes:
-  src/model.h   trees + class names + default LED patterns + constants
+  src/model.h   trees + class names + default LED colors + constants
 
 Re-run whenever recordings, the EXCLUDE list, or features in train.py change,
 then re-upload the firmware.
@@ -27,15 +27,15 @@ RECIPE = "+gravity+aug"
 # Class names must match your labels.
 BRIGHTNESS = 30
 DEFAULTS = {
-    "circle_y":   (0, 0, 255),    # blue
-    "still":      (0, 255, 0),    # green
-    "diagonal":   (255, 0, 255),  # magenta
-    "updown":     (0, 255, 255),  # cyan
-    "horizontal": (255, 160, 0),  # orange
-    "circle_x":   (255, 255, 0),  # yellow
+    "still":    (255, 255, 255),  # white: rest state, fades cleanly to anything
+    "push":     (255, 0, 0),      # red
+    "roll":     (255, 160, 0),    # orange
+    "rainbow":  (0, 255, 0),      # green
+    "sweep":    (0, 255, 255),    # cyan
+    "diagonal": (160, 0, 255),    # purple
 }
-FALLBACK_COLORS = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 0, 255),
-                   (255, 160, 0), (0, 255, 255)]
+FALLBACK_COLORS = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0),
+                   (255, 0, 255), (0, 255, 255)]
 
 
 def c_floats(values):
@@ -104,7 +104,7 @@ for i, name in enumerate(classes):
     if rgb is None:
         rgb = FALLBACK_COLORS[i % len(FALLBACK_COLORS)]
         print(f"  note: no DEFAULTS color for '{name}', using a fallback")
-    defaults.append(f"{{0, {rgb[0]}, {rgb[1]}, {rgb[2]}, {BRIGHTNESS}}}")
+    defaults.append(f"{{{rgb[0]}, {rgb[1]}, {rgb[2]}, {BRIGHTNESS}}}")
 names = ", ".join(f'"{c}"' for c in classes)
 
 with open(OUT, "w") as f:
@@ -126,8 +126,8 @@ with open(OUT, "w") as f:
     f.write(f"constexpr int NUM_TREES = {len(roots)};\n")
     f.write(f"constexpr int NUM_NODES = {n_nodes};\n\n")
     f.write(f"static const char* const CLASS_NAMES[NUM_CLASSES] = {{{names}}};\n\n")
-    f.write("struct DefaultPattern { uint8_t pattern, r, g, b, brightness; };\n")
-    f.write(f"static const DefaultPattern DEFAULT_PATTERNS[NUM_CLASSES] = {{{', '.join(defaults)}}};\n\n")
+    f.write("struct ClassColor { uint8_t r, g, b, brightness; };\n")
+    f.write(f"static const ClassColor DEFAULT_COLORS[NUM_CLASSES] = {{{', '.join(defaults)}}};\n\n")
     f.write(c_array("TREE_ROOT", "uint16_t", roots))
     f.write(c_array("TREE_FEATURE", "int8_t", feat, 20))
     f.write(c_array("TREE_THRESH", "float", c_floats(thr), 8))

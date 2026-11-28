@@ -12,15 +12,10 @@
 
 namespace wb {
 
-constexpr int WIN = 80;          // samples per window (must equal MODEL_WIN in model.h)
+constexpr int WIN = 30;          // samples per window (must equal MODEL_WIN in model.h)
 constexpr int NCH = 8;            // ax ay az gx gy gz |accel| |gyro|
 constexpr int FEAT_DOM_BINS = 12; // must equal DOM_BINS in model.h
 constexpr int NFEAT = 90;         // must equal NUM_FEATURES in model.h
-
-// Optional callback: the firmware sets this so the IMU keeps being sampled while features are
-// computed (otherwise samples arriving during the ~20 ms computation would be lost).
-static void (*poll_hook)() = nullptr;
-#define WB_POLL() do { if (wb::poll_hook) wb::poll_hook(); } while (0)
 
 namespace detail {
 
@@ -146,7 +141,6 @@ inline void cov3(const float s[3][WIN], float denom, float cov[3][3]) {
 inline void base_features(const float ch[NCH][WIN], float sample_hz, bool do_dft, float* out) {
   float d[WIN];
   for (int c = 0; c < NCH; c++) {
-    WB_POLL();
     const float* x = ch[c];
     float m = mean_of(x);
     float var = 0.0f, sq = 0.0f, mn = x[0], mx = x[0];
@@ -183,7 +177,6 @@ inline void shape_features(const float ch[NCH][WIN], float* out) {
   float cov[3][3], ev[3], V[3][3], acc_top[3] = {0, 0, 0};
   int k = 0;
   for (int part = 0; part < 2; part++) {           // 0 = accel, 1 = gyro
-    WB_POLL();
     for (int i = 0; i < 3; i++) {
       const float* x = ch[part * 3 + i];
       float m = mean_of(x);
@@ -290,7 +283,6 @@ inline void gravity_features(const GravFrame& gf, float* out) {
 inline void phase_pair(const float* x, const float* y, float& sn, float& cs) {
   float best = -1.0f, bxr = 0, bxi = 0, byr = 0, byi = 0;
   for (int k = 1; k <= FEAT_DOM_BINS; k++) {
-    WB_POLL();
     float xr, xi, yr, yi;
     dft_bin(x, k, xr, xi);
     dft_bin(y, k, yr, yi);
@@ -324,7 +316,6 @@ inline void phase_features(const float ch[NCH][WIN], const GravFrame& gf, float*
 
   float best = -1.0f, pk = 0.0f, total = 0.0f;     // power in the main peak of s1
   for (int b = 1; b <= WIN / 2; b++) {
-    WB_POLL();
     float re, im;
     dft_bin(s1, b, re, im);
     float p = re * re + im * im;
@@ -339,47 +330,25 @@ inline void phase_features(const float ch[NCH][WIN], const GravFrame& gf, float*
 
 }  // namespace detail
 
-// Optional per-stage timing: add  -DWB_PROFILE  to build_flags, then main.cpp prints prof_us.
-#ifdef WB_PROFILE
-#include <Arduino.h>
-static uint32_t prof_us[5];   // 0 channel setup, 1 base, 2 shape, 3 gravity, 4 phase
-#define WB_PROF_START() uint32_t wb_t0 = micros()
-#define WB_PROF_MARK(i) do { uint32_t wb_t = micros(); prof_us[i] = wb_t - wb_t0; wb_t0 = wb_t; } while (0)
-#else
-#define WB_PROF_START() do {} while (0)
-#define WB_PROF_MARK(i) do {} while (0)
-#endif
-
 // window: WIN rows, oldest first, each row = ax ay az gx gy gz (g and deg/s, like the CSVs)
 // out:    NFEAT features in the order of FEATURE_NAMES in train.py (see model.h)
 inline void compute_features(const float window[][6], float sample_hz, float out[NFEAT]) {
   static float ch[NCH][WIN];
   static detail::GravFrame gf;
-  WB_PROF_START();
   for (int n = 0; n < WIN; n++) {
     for (int c = 0; c < 6; c++) ch[c][n] = window[n][c];
     ch[6][n] = sqrtf(ch[0][n] * ch[0][n] + ch[1][n] * ch[1][n] + ch[2][n] * ch[2][n]);
     ch[7][n] = sqrtf(ch[3][n] * ch[3][n] + ch[4][n] * ch[4][n] + ch[5][n] * ch[5][n]);
   }
-  WB_PROF_MARK(0);
-  WB_POLL();
-  detail::base_features(ch, sample_hz, MODEL_USES_DOMFREQ, out);              // 0..55
-  WB_PROF_MARK(1);
-  WB_POLL();
-  detail::shape_features(ch, out + 56);                   // 56..68
-  WB_PROF_MARK(2);
-  WB_POLL();
+  detail::base_features(ch, sample_hz, MODEL_USES_DOMFREQ, out);   // 0..55
+  detail::shape_features(ch, out + 56);                            // 56..68
   detail::gravity_frame(ch, gf);
-  WB_POLL();
-  detail::gravity_features(gf, out + 69);                 // 69..81
-  WB_PROF_MARK(3);
-  WB_POLL();
+  detail::gravity_features(gf, out + 69);                          // 69..81
   if (MODEL_USES_PHASE) {
-    detail::phase_features(ch, gf, out + 82);             // 82..89
+    detail::phase_features(ch, gf, out + 82);                      // 82..89
   } else {
-    for (int i = 82; i < NFEAT; i++) out[i] = 0.0f;       // unused by the forest, skip the DFT work
+    for (int i = 82; i < NFEAT; i++) out[i] = 0.0f;                // unused by the forest, skip the DFT work
   }
-  WB_PROF_MARK(4);
 }
 
 }  // namespace wb

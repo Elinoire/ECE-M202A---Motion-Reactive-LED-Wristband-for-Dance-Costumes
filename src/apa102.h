@@ -10,7 +10,7 @@
 
 #include <Arduino.h>
 #include <SPI.h>
-#include "patterns.h"
+#include "color.h"
 
 namespace wb {
 

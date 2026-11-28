@@ -1,7 +1,7 @@
 // Motion-reactive LED wristband: firmware for the Arduino Nano 33 BLE Sense Rev2.
 //
-//   IMU (~89 Hz) -> 100-sample window -> 90 features -> random forest -> soft vote -> movement
-//   movement -> pattern table -> APA102 strip
+//   IMU (~89 Hz) -> WIN-sample window -> features -> random forest -> soft vote -> movement
+//   movement -> color table -> APA102 strip
 //
 // Build: PlatformIO env "wristband". First run `python3 tools/export_model.py` to create model.h.
 
@@ -14,7 +14,7 @@
 #endif
 #include "model.h"
 #include "wb_features.h"
-#include "patterns.h"
+#include "color.h"
 #include "apa102.h"
 
 // The firmware features must match what the model was trained on.
@@ -25,29 +25,32 @@ static_assert(wb::FEAT_DOM_BINS == wb::DOM_BINS, "wb_features.h FEAT_DOM_BINS di
 // ---------------- Settings ----------------
 constexpr int     NUM_LEDS       = 60;     // how many LEDs you cut the strip to
 constexpr uint8_t MAX_BRIGHTNESS = 160;    // cap (0-255) to protect the battery and regulator
-constexpr int     LIVE_STRIDE    = wb::MODEL_STRIDE;  // 25 samples (0.28 s): what the evaluation assumed
+constexpr int     LIVE_STRIDE    = wb::MODEL_STRIDE;  // samples between predictions (12 = ~0.13 s)
 constexpr uint32_t I2C_HZ        = 400000; // IMU bus speed; the default 100 kHz made each read ~8 ms
 
-// Soft vote (anti-flicker).
-constexpr float EMA_ALPHA     = 0.6f;   // weight of the old score (higher = smoother, slower)
-constexpr float SWITCH_MARGIN = 0.3f;   // a new movement must lead the current one by this much
-constexpr float MIN_SCORE     = 0.35f;  // ...and have at least this much support
-constexpr int   HOLD_PREDS    = 2;      // predictions that must pass between switches (2 = ~0.56 s)
+// Soft vote (anti-flicker). Keep equal to SOFT_* in src/train/train.py.
+constexpr float EMA_ALPHA     = 0.63f;  // weight of the old score (higher = smoother, slower)
+constexpr float SWITCH_MARGIN = 0.15f;  // a new movement must lead the current one by this much
+constexpr float MIN_SCORE     = 0.3f;   // ...and have at least this much support
+constexpr int   HOLD_PREDS    = 2;      // predictions that must pass between switches (2 = ~0.27 s)
 // Fast switch: a clearly confident new movement switches at once, skipping the hold and the
 // full margin. Set FAST_SCORE above 1.0f to disable.
 constexpr float FAST_SCORE    = 0.55f;
 constexpr float FAST_MARGIN   = 0.15f;
 
-// LED color fade. The color follows its OWN, less smoothed score (cscore), so it starts moving
-// toward a new movement sooner than the official switch above. It does not affect which
-// movement is "current".
+// LED color fade. The strip fades between TWO colors at a time: the color of one movement to
+// the color of the next. The target color follows its OWN, less smoothed score (cscore), so it
+// starts moving toward a new movement sooner than the official switch above. It never
+// disagrees with the official switch for long: when the official movement changes, the target
+// jumps to it.
 constexpr float COLOR_ALPHA   = 0.25f;  // color score smoothing (lower = reacts faster, 0 = raw votes)
-constexpr float COLOR_EASE    = 0.4f;   // per LED frame (~60/s); higher = faster fade, 1.0 = no easing
+constexpr float COLOR_SWITCH  = 0.45f;  // a new target color needs at least this color score...
+constexpr float COLOR_LEAD    = 0.10f;  // ...and must lead the current target by this much
+constexpr float COLOR_EASE    = 0.15f;  // per LED frame (~60/s); lower = longer, smoother fade
 
 // ---------------- State ----------------
 wb::Apa102 strip(NUM_LEDS);
 wb::Rgb pixels[NUM_LEDS];
-wb::PatternCfg table[wb::NUM_CLASSES];
 
 float ring[wb::WIN][6];       // most recent samples (ring buffer)
 int ring_head = 0;            // next write position (= oldest sample once full)
@@ -56,7 +59,7 @@ int since_classify = 0;
 
 int current = -1;             // movement the LEDs are showing (-1 = none yet)
 float score[wb::NUM_CLASSES]; // smoothed (EMA) tree-vote fraction per movement; drives the switch
-float cscore[wb::NUM_CLASSES];// faster-smoothed tree-vote fraction; drives the LED color only
+float cscore[wb::NUM_CLASSES];// faster-smoothed tree-vote fraction; drives the LED color target only
 int preds_since_switch = 0;   // predictions since the shown movement last changed
 
 void fatal() {                // IMU failed: show solid red and stop
@@ -68,10 +71,6 @@ void fatal() {                // IMU failed: show solid red and stop
 void setup() {
   strip.begin();
 
-  for (int i = 0; i < wb::NUM_CLASSES; i++) {
-    const wb::DefaultPattern& d = wb::DEFAULT_PATTERNS[i];
-    table[i] = {d.pattern, d.r, d.g, d.b, d.brightness};
-  }
   for (int c = 0; c < wb::NUM_CLASSES; c++) { score[c] = 0.0f; cscore[c] = 0.0f; }
 
   if (!IMU.begin()) fatal();
@@ -97,7 +96,7 @@ void treeVotes(const float* f, float* frac) {
 //   slow path: leads by SWITCH_MARGIN, has at least MIN_SCORE, and HOLD_PREDS predictions
 //              passed since the last change.
 // Returns the movement to show.
-// Also updates cscore[], the faster score that only drives the LED color.
+// Also updates cscore[], the faster score that only drives the LED color target.
 int vote(const float* frac) {
   preds_since_switch++;
   bool first = (current < 0);
@@ -172,26 +171,29 @@ void loop() {
     if (current < 0) {
       for (int i = 0; i < NUM_LEDS; i++) pixels[i] = {0, 0, 0};
     } else {
-      wb::PatternCfg p = table[current];       // pattern type and brightness of the current movement
-      // Target color = mix of the class colors weighted by cscore cubed (cubing lets the leading
-      // class dominate sooner), then eased toward it every frame.
-      float w[wb::NUM_CLASSES], sum = 0, r = 0, g = 0, b = 0;
-      for (int c = 0; c < wb::NUM_CLASSES; c++) {
-        w[c] = cscore[c] * cscore[c] * cscore[c];
-        sum += w[c];
+      // Color target: one movement's color at a time (a blend of several colors looks muddy).
+      // It switches when a new movement is clearly ahead on the fast color score, and always
+      // follows the official movement when that changes.
+      static int tgt = -1, last_current = -1;
+      int top = 0;
+      for (int c = 1; c < wb::NUM_CLASSES; c++) if (cscore[c] > cscore[top]) top = c;
+      if (tgt < 0 || current != last_current) {
+        tgt = current;
+        last_current = current;
+      } else if (top != tgt && cscore[top] >= COLOR_SWITCH && cscore[top] >= cscore[tgt] + COLOR_LEAD) {
+        tgt = top;
       }
-      if (sum > 0) {
-        for (int c = 0; c < wb::NUM_CLASSES; c++) {
-          r += w[c] * table[c].r; g += w[c] * table[c].g; b += w[c] * table[c].b;
-        }
-        static float dr = 0, dg = 0, db = 0;            // displayed color, eased toward the target
-        dr += COLOR_EASE * (r / sum - dr);
-        dg += COLOR_EASE * (g / sum - dg);
-        db += COLOR_EASE * (b / sum - db);
-        p.r = (uint8_t)dr; p.g = (uint8_t)dg; p.b = (uint8_t)db;
-      }
-      if (p.brightness > MAX_BRIGHTNESS) p.brightness = MAX_BRIGHTNESS;
-      wb::render_pattern(p, now, pixels, NUM_LEDS);
+
+      static float dr = -1, dg = 0, db = 0;    // displayed color, eased toward the target color
+      const wb::ClassColor& t = wb::DEFAULT_COLORS[tgt];
+      if (dr < 0) { dr = t.r; dg = t.g; db = t.b; }
+      dr += COLOR_EASE * (t.r - dr);
+      dg += COLOR_EASE * (t.g - dg);
+      db += COLOR_EASE * (t.b - db);
+
+      uint8_t bri = wb::DEFAULT_COLORS[current].brightness;   // brightness of the current movement
+      if (bri > MAX_BRIGHTNESS) bri = MAX_BRIGHTNESS;
+      wb::fill_solid({(uint8_t)dr, (uint8_t)dg, (uint8_t)db}, bri, pixels, NUM_LEDS);
     }
     strip.show(pixels);
   }
