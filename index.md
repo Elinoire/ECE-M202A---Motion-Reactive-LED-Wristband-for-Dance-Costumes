@@ -35,13 +35,13 @@ What worked, what did not, limitations, and conclusions.
 
 Software Design
 
-    -Classifier correctly identifies movement corresponding to IMU data implementation
+    - Classifier correctly identifies movement corresponding to IMU data implementation
     
-        *collect.py
+        * collect.py
         
-        *train.py
+        * train.py
         
-        *export_model.py
+        * export_model.py
         
 Not used:
 
