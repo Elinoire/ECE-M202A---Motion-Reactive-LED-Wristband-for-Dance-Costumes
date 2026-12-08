@@ -1,6 +1,49 @@
 # Motion-Reactive LED Wristband for Dance Costumes
 
-An Arduino Nano 33 BLE Sense Rev2 worn on the wrist reads its IMU, a random-forest classifier running on the board recognizes six movements, and an APA102 LED strip changes color for each one.
+**Project 3**, ECE M202A, Fall 2026
+**Team:** Riya Gupta, Aditi Katragadda
+**Project website:** https://elinoire.github.io/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes/
+
+A handheld device that makes LED lighting follow a dancer's movement. An Arduino Nano 33 BLE Sense Rev2 reads its IMU, a random-forest classifier running on the board recognizes six movements (push, roll, rainbow, sweep, diagonal, still), and an APA102 LED strip fades to a different color for each one. Stage lighting is usually timed to a fixed track or triggered by an operator, so it falls out of sync when a dancer improvises or runs a beat late. Here the lights respond to the movement itself, with no operator and no laptop at performance time.
+
+### Main findings
+
+- On held-out recording sessions (leave-one-session-out over 10 sessions), the shipped model classifies 98.7% of 0.34 s windows correctly, and 99.9% after the soft-vote smoothing.
+- Smoothing cuts label flips during steady movement from 8.1 to 0.3 per minute.
+- In simulation on spliced recordings, the color starts changing a median of about 0.33 s after a movement begins, and the official switch comes at about 0.44 s.
+- The four feature recipes we compared are within about 0.2 points of each other, so the simplest one would likely perform similarly.
+
+### Implemented and tested
+
+- **Working:** data collection, offline evaluation, model export, and fully on-board classification with LED output. The board needs only power once flashed.
+- **Evaluated by replay or simulation, not on the device:** accuracy, flicker, and latency numbers (see `REPRODUCING.md`).
+
+### Limitations
+
+- Recordings contain one steady movement each, so the numbers do not cover transitions.
+- All 10 recording sessions were made by one person, with the same hand, on the same day. 
+- Not measured on the device: the time to classify one window, end-to-end latency, battery life, and use by dancers
+- The form factor changed from a wrist-worn band to a handheld device because of the wiring between the Arduino and the strip.
+- Bluetooth was dropped. We planned a Bluetooth interface (transmitting IMU readings, and letting users change the color of each movement), but it added too much compute and latency. Colors are set at export time.
+
+### Where to find things
+
+| need | location |
+|---|---|
+| Install, run, reproduce results | `REPRODUCING.md` |
+| Who did what | `CONTRIBUTIONS.md` |
+| Dataset description | `data/README.md` |
+| Wiring, parts, power | `hardware/README.md` |
+| Saved outputs | `results/` |
+| Slides | project website |
+| Firmware | `src/main.cpp` and the headers beside it |
+| Training and evaluation | `src/train/train.py` |
+| Export to the board | `tools/export_model.py` |
+| Latency simulation | `tools/sim_latency.py` |
+
+---
+
+An Arduino Nano 33 BLE Sense Rev2 held in the hand reads its IMU, a random-forest classifier running on the board recognizes six movements, and an APA102 LED strip changes color for each one.
 
 | movement | default LED color | RGB |
 |---|---|---|
@@ -71,13 +114,13 @@ python3 src/train/collect.py roll --session s1
 ```
 
 - Each run counts down 5 seconds, then records 30 seconds. Do the movement continuously until it says `Saved`.
-- Use a **new `--session` tag every time the band is taken off and put back on**. Sessions stand in for different orientations or wearers, and the evaluation depends on them.
+- Use a **new `--session` tag every time the band is taken off and put back on**. 
 - Keep the board mounted the same way every time within a session.
 - Record **every movement in every session**. The evaluation assumes each session contains all classes.
 
 ### Data format
 
-Each file in `data/` is a CSV with columns `ax, ay, az, gx, gy, gz, label, session` (acceleration in g, gyro in deg/s, about 89 samples per second). File names look like `push_s3_1794710971.csv` (label, session, timestamp), so recording the same movement twice in a session adds a file instead of overwriting.
+Each file in `data/` is a CSV with columns `ms, ax, ay, az, gx, gy, gz, label, session` (acceleration in g, gyro in deg/s, about 89 samples per second). File names look like `push_s3_1794710971.csv` (label, session, timestamp), so recording the same movement twice in a session adds a file instead of overwriting.
 
 The first and last 100 samples (`TRIM`) of every recording are dropped, so you can start the movement a little early or stop a little late.
 
@@ -109,7 +152,7 @@ base+shape                0.xxx      0.xxx           xx.x     xx.x
 
 | column | meaning |
 |---|---|
-| `LOSO` | leave-one-session-out: train on all sessions but one, test on the held-out one, one forest prediction per window. **The number that matters.** It approximates a new orientation or wearer the model never saw |
+| `LOSO` | leave-one-session-out: train on all sessions but one, test on the held-out one, one forest prediction per window. **The number that matters.** It measures performance on a recording session the model never saw. |
 | `LOSO+soft` | the same predictions passed through the soft vote the board uses (see below), so it shows what the LEDs would actually do |
 | `flips/min raw`, `-> soft` | label changes per minute before and after the soft vote. Each recording holds one gesture, so every change is flicker |
 
@@ -124,23 +167,11 @@ Accuracy is per window (30 samples, about 0.34 s each). A big gap between a reci
 | `+gravity+aug` | same features, training also uses randomly rotated copies of each window |
 | `+gravity+phase+aug` | adds 8 phase features (extra DFT work on the board) |
 
-Choose the recipe with the best LOSO, but only accept a bigger feature group if it helps by several points. `RECIPE` in `tools/export_model.py` is set to `+gravity+aug`. The dominant-frequency features (`domfreq_*`) are left out of every recipe by `DROP_PREFIXES` in `train.py`. The firmware implements the phase features too, but skips that computation when the exported forest doesn't use them (`MODEL_USES_PHASE` in `model.h`).
+Choose the recipe with the best LOSO, but only accept a bigger feature group if it helps by several points. The detailed diagnostics are printed for the recipe with the best raw accuracy (`base+shape`). The shipped recipe is `+gravity+aug`; all four are within about 0.2 points The dominant-frequency features (`domfreq_*`) are left out of every recipe by `DROP_PREFIXES` in `train.py`. The firmware implements the phase features too, but skips that computation when the exported forest doesn't use them (`MODEL_USES_PHASE` in `model.h`).
 
 ### Diagnostics
 
 After the table, `train.py` prints details for the best recipe: confusion matrices for the overall run and the soft vote, the **most confused pairs** of movements (use this when choosing colors: confusable movements look better on neighboring hues, so a wrong call fades instead of flashing), the weakest sessions, the worst individual recordings, a sweep of soft-vote settings, and the top feature importances.
-
-### `EXCLUDE`: leaving out bad recordings
-
-`EXCLUDE` in `train.py` is a set of file names (not paths) that are ignored for both training and evaluation. The files stay in `data/`. It is currently empty (`set()`).
-
-```python
-EXCLUDE = {
-    "push_s4_1794698684.csv",
-}
-```
-
-Use it for recordings that are mostly misclassified when held out and look mislabeled or recorded differently (the "worst recordings" list helps find them). Treat it as a stopgap: re-record instead of quietly dropping data, then remove the name. Changing `EXCLUDE` changes the model, so re-run `export_model.py`.
 
 ### Other settings in `train.py`
 
@@ -160,6 +191,8 @@ python3 tools/export_model.py
 ```
 
 It trains the final model on all (non-excluded) data with the `RECIPE` set at the top of the file, flattens the trees into arrays, and writes `src/model.h`. That file contains the trees, the class names (in alphabetical order: `diagonal, push, rainbow, roll, still, sweep`), the default LED colors (`DEFAULT_COLORS`), and the window constants (`MODEL_WIN`, `MODEL_STRIDE`, `MODEL_SAMPLE_HZ`, ...). Then upload the classifier firmware. **Commit `src/model.h` after exporting.**
+
+`pio run -e logger -t upload` and `pio run -e wireless -t upload`
 
 ### LED color mapping
 
@@ -217,7 +250,7 @@ Connect the APA102 LED wires to the Nano 33 BLE Sense Rev2:
 - Ground to Ground
 - Input voltage to 5V out
 
-The strip wants 5 V power and 5 V-level signals, so use a level shifter on D11 and D13 and connect the strip's ground to the Nano's ground.
+The strip wants 5 V power and 5 V-level signals.
 
 To check the LEDs on their own: install the Arduino IDE, select the board, install the Adafruit DotStar library (Tools > Manage Libraries), and run Files > Examples > Adafruit DotStar > onboard.
 
@@ -233,6 +266,24 @@ To check the LEDs on their own: install the Arduino IDE, select the board, insta
 - **Strip turns solid red:** the IMU did not initialize. Unplug and replug the board.
 - **Colors look wrong (red and blue swapped, for example):** swap the byte order in `Apa102::show()` in `apa102.h`.
 - **LEDs flicker or react slowly:** see the tunable constants above.
-- **Accuracy is fine in `train.py` but poor on the wrist:** the band is mounted differently from the training sessions, or the movements differ from how they were recorded. Record a new session in the way the band is actually worn.
+- **Accuracy is fine in `train.py` but poor on the wrist:** the device is held differently from the training sessions, or the movements differ from how they were recorded. Record a new session in the way the band is actually worn.
 
 ---
+
+## Credits and reused components
+
+| component | use |
+|---|---|
+| Arduino Nano 33 BLE Sense Rev2 | main board, with its onboard IMU |
+| SparkFun addressable RGB LED strip, 1 m (APA102) | the LEDs |
+| `Arduino_BMI270_BMM150` library | reads the IMU |
+| Arduino core `SPI` library | sends data to the strip in `src/apa102.h` |
+| APA102 protocol (public datasheet) | frame format implemented in `src/apa102.h` |
+| scikit-learn, NumPy, pandas, pyserial | training, evaluation, data handling, recording |
+| Adafruit DotStar library | only for the standalone LED test described under Hardware setup |
+
+Each library keeps its own license. 
+
+**Use of AI assistance:** a large share of the code, including the firmware, feature extraction, training and export scripts, and the latency simulation, was written with Claude. We ran, tested, and tuned it ourselves. 
+
+**Course context:** this project was completed for ECE M202A. Earlier recordings and models for the original movement set were made during the project and are not used in the final system. 
