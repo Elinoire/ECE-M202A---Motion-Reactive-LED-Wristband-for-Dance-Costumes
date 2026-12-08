@@ -3,8 +3,9 @@ layout: default
 title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 ---
 
-# Motion-Reactive LED Wearable
+# Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
+## Summary
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
 
 ## Team
@@ -12,7 +13,11 @@ Riya Gupta
 
 Aditi Katragadda
 
+## Problem & Motivation
 
+## Relevant prior work
+
+## Contributions
 Project title, number, team members, and a short plain-language summary.
 
 Problem, motivation, relevant prior work, and your contribution.
@@ -32,11 +37,11 @@ Software Design
 
     -Classifier correctly identifies movement corresponding to IMU data implementation
     
-        +collect.py
+        *collect.py
         
-        +train.py
+        *train.py
         
-        +export_model.py
+        *export_model.py
         
 Not used:
 
