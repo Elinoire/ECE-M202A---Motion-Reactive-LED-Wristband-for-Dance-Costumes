@@ -45,24 +45,28 @@ Most productions rely on preprogrammed or operator-triggered lighting, while com
 ## Contributions
 The main contribution is an integrated, single-board movement-recognition and lighting system that operates without a laptop during performances. Its robustness is evaluated using leave-one-session-out testing, while prediction smoothing, confidence-based transitions, and early color fading balance lighting stability and response latency. Additionally, a repeatable toolchain streamlines the process from data collection to model deployment.  
 
-### Riya  
-Software Design  
-Classifier correctly identifies movement corresponding to IMU data implementation
-- collect.py
-- train.py
-- export_model.py      
-*Not used:* Initial dataset collection and training  
+| member | main areas |
+|---|---|
+| Riya Gupta | Software design: the classifier that identifies movements from IMU data (`collect.py`, `train.py`, `export_model.py`) |
+| Aditi Katragadda | Hardware design: LED strip, handheld device, portable battery. Collected the training dataset for the current implementation |
 
-### Aditi  
-Hardware Design  
-1. LED strip turns on
-2. Design is wearable  
-    - Handheld device  
-    - Portable battery        
-3. Current implementation training dataset collection  
-*Not used:*  Bluetooth implementation due to latency issues, transmitting IMU readings
+## Details
 
----
+| area | what was done | who |
+|---|---|---|
+| Classifier | Identifies the movement corresponding to the IMU data | Riya |
+| Recording script | `src/train/collect.py` | Riya |
+| Training and evaluation | `src/train/train.py` | Riya |
+| Model export | `tools/export_model.py` | Riya |
+| Hardware | LED strip turns on; wiring; handheld form factor; portable battery (USB power bank) | Aditi |
+
+## Work not used in the final system
+
+- **Riya:** the initial dataset collection and training, done for the original movement set (up/down, left/right, circles, diagonal, still).
+- **Aditi:** a Bluetooth implementation, dropped because of latency issues.
+
+---  
+
 # Technical Approach  
 ## System Overview  
 
