@@ -19,7 +19,7 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 Main results with readable figures/tables and explanations.
 
-What worked, what did not, limitations, and conclusions.
+~~What worked, what did not, limitations, and conclusions.~~
 
 ## Summary
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
@@ -112,7 +112,34 @@ We also have a table showing the more common misclassifications which is a usefu
 
 # Challenges  
 
-What worked, what did not, limitations, and conclusions.
+## Movement Classes  
+
+One of the main challenges we faced was defining movement categories that the IMU sensor could reliably distinguish. Initially, we used six generic movements: vertical linear motion, horizontal linear motion, Circle_X, Circle_Y, diagonal, and still. However, these movements were too broad and difficult to perform consistently, causing their motion patterns to overlap. As a result, the classifier struggled to distinguish certain movements, particularly diagonal from Circle_Y and horizontal motion from Circle_X.
+
+To overcome this, we redesigned our movement categories around more specific, recognizable dance gestures: Push, Roll, Rainbow, Sweep, Diagonal, and Still. By replacing the vague geometric movements with more intentional gestures, we made the categories easier to perform consistently and easier for the classifier to differentiate.
+
+An additional benefit was that the new movements better aligned with the project's intended use case. Rather than recognizing generic directional motions, the wearable could respond to recognizable dance gestures, with each movement triggering its own corresponding LED color. This made the system more intuitive for performers and created a more natural connection between dance movements and visual feedback.
+
+## Latency  
+
+One of the biggest challenges we faced was balancing classification accuracy with responsiveness. Initially, the system frequently misclassified movements, causing the LED strip to flicker as it switched between colors. Our original movement set achieved approximately 85% accuracy, with around 11 incorrect label changes per minute during steady movement. Although smoothing techniques helped reduce flickering, they also introduced delays in recognizing new movements. We needed to improve prediction stability without making the system feel slow or unresponsive.
+
+To address this, we implemented several improvements:
+
+Soft-voting smoothing: Averaged classification predictions over time to reduce sudden label changes. On the original movement set, this improved accuracy from 85% to 88% and reduced label flips from 11 to 2.9 per minute.
+
+Redesigned movement classes: We changed the original generic movements to six more distinguishable dance gestures: Push, Roll, Rainbow, Sweep, Diagonal, and Still. This allowed us to use shorter observation windows without sacrificing accuracy.
+
+Shorter windows and strides: We reduced the final observation window to 30 samples and set the prediction stride to 0.135 seconds, allowing the system to update its predictions more frequently. We also adjusted the smoothing parameters to maintain stability with the shorter window.
+
+LED fading: We implemented smoother transitions between LED colors so that the strip could begin visually transitioning before the official classification changed, helping make the system feel more responsive.
+
+These improvements produced significant results. Using leave-one-session-out testing across 10 recording sessions, the final classifier achieved 98.7% accuracy on unseen sessions, increasing to 99.9% after smoothing. Label flips during steady movement decreased from 8.1 to just 0.3 per minute. The final system uses a 30-sample observation window and generates a new prediction every 0.135 seconds. In simulation, the LED strip begins changing color approximately 0.33 seconds after a movement starts.
+
+### Takeaway
+
+Overall, our biggest improvement came from redesigning the movement categories to be easier to distinguish, rather than relying entirely on smoothing to correct classification errors. Combined with shorter prediction windows, soft voting, and LED fading, these changes allowed us to achieve a much more accurate, stable, and responsive wearable system.
+
 
 # Future Works  
 
