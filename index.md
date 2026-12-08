@@ -76,7 +76,7 @@ The system follows a two-stage workflow consisting of offline model development 
 
 ## Firmware Pipeline  
 
-![Firmware Pipeline](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![Firmware Pipeline](./images/firmware_pipeline.png)  
 
 The firmware uses a 30-sample ring buffer, representing approximately 0.33 seconds of motion, and generates a new prediction every 12 samples (approximately 0.135 seconds). For each window, extracted features are processed by a 50-tree random forest, which outputs the proportion of trees voting for each movement. To prevent flickering caused by fluctuating predictions, soft voting averages these confidence scores over time, and the official movement classification changes only when a new movement clearly leads. A second, faster average controls the LED colors, allowing them to begin fading toward a likely new movement before the official classification changes. This approach balances responsiveness and stability. Simulated playback of recorded movements showed that color changes typically begin within 0.1–0.3 seconds and finish within approximately 0.55 seconds, while the official classification follows about 0.135 seconds later. However, the faster color response occasionally produces incorrect temporary transitions (20% versus 2% for official classifications). *These are simulated best-case results, not measurements from the physical hardware.*
 
@@ -105,13 +105,13 @@ The dataset consists of recordings from a single participant, with 10 recordings
 System performance will be compared against the baseline classifier to determine how reliably the approach distinguishes between movements and triggers the correct LED color for each classification. Important limitations include the use of only one participant and controlled testing conditions, which may limit the generalizability of the results to different users and real-world dance environments.
 
 ## Major Findings + Supporting Evidence
-![Original_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![Original_CM](./images/old_cm.png)  
 
-![New_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![New_CM](./images/training_cm.png)  
 
-![LOSO_Soft_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![LOSO_Soft_CM](./images/LOSO_Soft_cm.png)  
 
-![Confused Pairs](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![Confused Pairs](./images/confused_pairs.png)  
 We also have a table showing the more common misclassifications which is a useful tool to understand where the model can be improved.
 
 # Challenges  
