@@ -30,12 +30,11 @@ Main results with readable figures/tables and explanations.
 
 What worked, what did not, limitations, and conclusions.
 
-## Contributions
-### Riya
+## Contributions   
+### Riya  
+Software Design  
 
-Software Design
-
-    - Classifier correctly identifies movement corresponding to IMU data implementation
+Classifier correctly identifies movement corresponding to IMU data implementation
     
         * collect.py
         
