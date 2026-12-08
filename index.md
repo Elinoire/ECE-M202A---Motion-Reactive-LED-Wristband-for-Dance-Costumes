@@ -39,5 +39,6 @@ We already use  a sliding window with a 10 sample stride, but this could be furt
 
 ### Documentation
 Midterm Checkpoint Slides: https://docs.google.com/presentation/d/1O7Qg9AKKq4t3O7V1BodWmiS7-Hkh3Znb/edit?slide=id.p1#slide=id.p1
+
 Final Presentation Slides: https://docs.google.com/presentation/d/1ha_vdi5lJoanm-hJcaPtSG6b7zHPxYzBEkBkwhTCavs/edit?slide=id.h40313979e34f063_0_27#slide=id.h40313979e34f063_0_27
 
