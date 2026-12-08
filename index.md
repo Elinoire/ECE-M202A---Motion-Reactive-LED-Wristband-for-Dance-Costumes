@@ -105,14 +105,23 @@ The dataset consists of recordings from a single participant, with 10 recordings
 System performance will be compared against the baseline classifier to determine how reliably the approach distinguishes between movements and triggers the correct LED color for each classification. Important limitations include the use of only one participant and controlled testing conditions, which may limit the generalizability of the results to different users and real-world dance environments.
 
 ## Major Findings + Supporting Evidence
+
+Under our testing conditions, which used a fixed, stationary background, the system was able to connect movement classifications with different LED color outputs. This demonstrates the core functionality we set out to achieve: creating a motion-reactive wearable that turns physical movement into visual feedback.  
+Another important finding is the tradeoff between classification accuracy and responsiveness. We want the LEDs to change as quickly as possible so that the lighting feels synchronized with the dancer. However, making the system respond too quickly can increase the possibility of misclassifying movements.  
+On the other hand, allowing more time for the classifier to process movement data may help improve classification reliability, but it can introduce additional latency between the dancer's movement and the LED response.  
+This creates an important balance between speed and accuracy. For a dance performance, both matter. Even if the system correctly identifies a movement, the lighting response may not feel synchronized if it happens too late.  
+
 ![Original_CM](./images/old_cm.png)  
+This is the original confusion matrix for movement classification for still, updown, leftright, and rotate. We had a high accuracy but this system had high latency, measured at 0.56 seconds.
 
 ![New_CM](./images/training_cm.png)  
+For the new confusion matrix the movements are still, diagonal, sweep, rainbow, push, and roll. As can be seen in the image, accuracy decreased. To adjust for latency we reduced from a 10 window stride to a 5 window stride. While this improved overall latency, accuracy was affected.
 
 ![LOSO_Soft_CM](./images/LOSO_Soft_cm.png)  
+Using LOSO and soft voting we were able to improve accuracy while also maintaining the lower latency.
 
 ![Confused Pairs](./images/confused_pairs.png)  
-We also have a table showing the more common misclassifications which is a useful tool to understand where the model can be improved.
+We also have a table showing the more common misclassification pairs which is a useful tool to understand where the model can be improved.
 
 # Challenges  
 
