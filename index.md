@@ -109,7 +109,7 @@ System performance will be compared against the baseline classifier to determine
 
 ![New_CM](./images/training_cm.png)  
 
-
+![LOSO_Soft_CM](./images/LOSO_Soft_cm.png)  
 
 ![Confused Pairs](./images/confused_pairs.png)  
 We also have a table showing the more common misclassifications which is a useful tool to understand where the model can be improved.
