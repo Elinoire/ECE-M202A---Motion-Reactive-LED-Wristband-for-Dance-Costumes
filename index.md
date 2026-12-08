@@ -13,7 +13,7 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 ~~Problem, motivation, relevant prior work, and your contribution.~~
 
-Technical approach, architecture, and important assumptions.
+~~Technical approach, architecture, and important assumptions.~~
 
 Evaluation setup, metrics, comparisons, and experimental conditions.
 
@@ -23,7 +23,6 @@ What worked, what did not, limitations, and conclusions.
 
 ## Summary
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
-
 
 ## Team  
 Riya Gupta  
@@ -71,9 +70,19 @@ Hardware Design
 
 The system follows a two-stage workflow consisting of offline model development and real-time embedded execution. During development, motion data is recorded and labeled, then used to train and evaluate a random forest classifier in Python. The trained model is exported as a C++ header and uploaded to the Arduino Nano 33 BLE Sense Rev2, allowing the entire system to operate independently during performances without a laptop or external operator. In real time, the onboard IMU samples movement at approximately 89 Hz, and the resulting data is divided into short windows for feature extraction and classification of six distinct movements. Predictions are smoothed over time to reduce flickering before triggering corresponding colors on a 60-LED APA102 strip. The design addresses the microcontroller’s limited memory and processing capabilities, real-time timing requirements, and power constraints by using a computationally efficient classifier and limiting LED brightness. A central design challenge is balancing prediction stability against latency to ensure lighting remains both consistent and responsive to movement.
 
-## Firmware Pipeline
+## Firmware Pipeline  
+
+![Firmware Pipeline](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
 
 The firmware uses a 30-sample ring buffer, representing approximately 0.33 seconds of motion, and generates a new prediction every 12 samples (approximately 0.135 seconds). For each window, extracted features are processed by a 50-tree random forest, which outputs the proportion of trees voting for each movement. To prevent flickering caused by fluctuating predictions, soft voting averages these confidence scores over time, and the official movement classification changes only when a new movement clearly leads. A second, faster average controls the LED colors, allowing them to begin fading toward a likely new movement before the official classification changes. This approach balances responsiveness and stability. Simulated playback of recorded movements showed that color changes typically begin within 0.1–0.3 seconds and finish within approximately 0.55 seconds, while the official classification follows about 0.135 seconds later. However, the faster color response occasionally produces incorrect temporary transitions (20% versus 2% for official classifications). *These are simulated best-case results, not measurements from the physical hardware.*
+
+## Features + Model  
+
+Each 30-sample motion window produces 74 features across three groups: per-axis statistics (mean, spread, range, roughness, and energy), motion-shape characteristics (covariance eigenvalues and axis correlations), and gravity-frame features that distinguish vertical and horizontal movement and measure spin. Gravity-frame features reduce sensitivity to device orientation, although they do not guarantee grip independence. A 50-tree random forest with a maximum depth of 12 was selected for its computational efficiency and deployed as plain arrays directly onto the microcontroller without an ML library. To improve robustness to different holding positions, training data is augmented with two randomly rotated copies of each window (up to ±30° yaw and ±15° tilt). This augmentation helps compensate for orientation-dependent features, while leave-one-session-out evaluation measures performance on previously unseen recording sessions.
+
+---  
+
+# Evaluation
 
 
 **---**
