@@ -28,22 +28,36 @@ What worked, what did not, limitations, and conclusions.
 ## Contributions
 Riya:
 Software Design
+
     -Classifier correctly identifies movement corresponding to IMU data implementation
+    
         +collect.py
+        
         +train.py
+        
         +export_model.py
+        
 Not used:
+
 Initial dataset collection and training
 
+
 Aditi:
-Aditi:
+
 Hardware Design
+
     -LED strip turns on
+    
     -Design is wearable
+    
         +Handheld device
+        
         +Portable battery
+        
 Current implementation training dataset collection
+
 Not used:
+
 Bluetooth implementation due to latency issues, transmitting IMU readings
 
 
