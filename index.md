@@ -49,20 +49,14 @@ Initial dataset collection and training
 
 ### Aditi
 
-Hardware Design
+Hardware Design  
+1. LED strip turns on
+2. Design is wearable  
+    Handheld device  
+    Portable battery        
+3. Current implementation training dataset collection  
 
-    -LED strip turns on
-    
-    -Design is wearable
-    
-        +Handheld device
-        
-        +Portable battery
-        
-Current implementation training dataset collection
-
-Not used:
-
+Not used:  
 Bluetooth implementation due to latency issues, transmitting IMU readings
 
 
