@@ -7,9 +7,11 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 [Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)
 
+~~
+
 ~~Project title, number, team members,~~ and a short plain-language summary.
 
-Problem, motivation, relevant prior work, and your contribution.
+~~Problem, motivation, relevant prior work, and your contribution.~~
 
 Technical approach, architecture, and important assumptions.
 
@@ -22,7 +24,6 @@ What worked, what did not, limitations, and conclusions.
 ## Summary
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
 
----
 
 ## Team  
 Riya Gupta  
@@ -31,36 +32,46 @@ Aditi Katragadda
 ---
 
 ## Problem & Motivation
+Traditional costume lighting is typically preprogrammed to a fixed music track or controlled by an operator backstage, making it difficult to remain synchronized when performances involve improvisation, unexpected timing changes, or late beats. This limitation can restrict dancers’ artistic expression and reduce the spontaneity of live performances. Similarly, coordinated concert light displays often depend on operator-controlled systems. To address these challenges, this project aims to develop a self-contained handheld device that automatically recognizes distinct dance movements and triggers corresponding LED colors without requiring an external operator or laptop. The primary design goal is to achieve fast and robust movement classification using an Arduino Nano 33 BLE Sense Rev2, enabling lighting responses that feel immediate and cohesive with the performer’s movements.
 
-## Relevant prior work
+## Relevant prior work  
+
+Most productions rely on preprogrammed or operator-triggered lighting, while commercially available LED costumes lack a direct connection to dancers’ movements. Previous projects, such as SparkFun’s LED Dance Harness, the LIGHTness ballet outfit, and a UCSB LED costume project, explore movement-responsive lighting but rely on static orientation thresholds, continuous sensor-to-color mapping, or human operation rather than automatic recognition of distinct movements. Our work addresses this gap by developing an integrated system that automatically classifies dynamic movements using established IMU sensors, random forest classification, and APA102 LED strips.  
+
+- Maker Projects [SparkFun LED daace harness](https://github.com/bboyho/Motion-Controlled-Wearable-LED-Dance-Harness/tree/master)
+- [“LIGHTness: Interactive Luminous Ballet Outfit”](https://pdf.core.ac.uk/corefilesystem/pdf/2274/160246167.pdf?se=2026-12-07T01%3A01%3A21Z&sp=r&sv=2026-10-06&sr=b&rscd=inline%3B%20filename%3D%22160246167.pdf%22&rsct=application/pdf&sig=4r3M8579c/0aEVpDyPlihQdl1wQjmI5NRuayZsx8ACs%3D) (Cardoso et al)
+- ["Programmable LED Dance Costumes: Designing Embodied Wearable Technology to Enhance Kinesthetic Expression for Dance Performance”](https://dl.acm.org/doi/10.1145/3799825.3818701) (Chattoraj).
+
 
 ## Contributions
+The main contribution is an integrated, single-board movement-recognition and lighting system that operates without a laptop during performances. Its robustness is evaluated using leave-one-session-out testing, while prediction smoothing, confidence-based transitions, and early color fading balance lighting stability and response latency. Additionally, a repeatable toolchain streamlines the process from data collection to model deployment.  
 
-
-## Contributions   
 ### Riya  
 Software Design  
-
 Classifier correctly identifies movement corresponding to IMU data implementation
 - collect.py
 - train.py
-- export_model.py
-        
+- export_model.py      
 *Not used:* Initial dataset collection and training  
 
 ### Aditi  
 Hardware Design  
 1. LED strip turns on
 2. Design is wearable  
-    Handheld device  
-    Portable battery        
+    - Handheld device  
+    - Portable battery        
 3. Current implementation training dataset collection  
-
 *Not used:*  Bluetooth implementation due to latency issues, transmitting IMU readings
 
+---
+
+## Technical approach
+
+architecture, and important assumptions.
 
 
 
+**---**
 
 ## Final Scope
 1. LED strip turns on
