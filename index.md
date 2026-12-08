@@ -11,6 +11,7 @@ An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a clas
 
 ## Team
 Riya Gupta
+
 Aditi Katragadda
 
 ## Final Scope
