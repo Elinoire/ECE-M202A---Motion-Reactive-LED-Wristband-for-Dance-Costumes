@@ -67,6 +67,8 @@ Hardware Design
 
 ## Technical approach
 
+![System Overview](https://keep.google.com/u/1/media/v2/18eOBEVkQhubRRKieAIuE07CHKvfGwIFVqobAKr5Iq-TsdEAP2RNy14Fe-u5dkzA/1_7C1SF4-Kp-5JDhm-7B2VT6lMehGE2MxCNvpNedZRvBG3jTDBlTkfX-_GLKz_hM?sz=512&accept=image%2Fgif%2Cimage%2Fjpeg%2Cimage%2Fjpg%2Cimage%2Fpng%2Cimage%2Fwebp)
+
 architecture, and important assumptions.
 
 
