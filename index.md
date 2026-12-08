@@ -15,7 +15,7 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 ~~Technical approach, architecture, and important assumptions.~~
 
-Evaluation setup, metrics, comparisons, and experimental conditions.
+~~Evaluation setup, metrics, comparisons, and experimental conditions.~~
 
 Main results with readable figures/tables and explanations.
 
@@ -82,10 +82,63 @@ Each 30-sample motion window produces 74 features across three groups: per-axis 
 
 ---  
 
-# Evaluation
+# Evaluation 
+
+**SUCCESS CRITERIA**  
+IMU data can be used to classify movements and assign colors to LEDs with low latency  
+
+Baseline: Simple threshold/rule-based classifier on IMU values (e.g., orientation thresholds).  
+Primary metric: Classification accuracy on labeled trials per class  
+Dataset: Single Participant, 10 (30 second) recordings for each type of movement
+Experimental Conditions: Fixed Stationary Environment  
+
+The primary success criterion for this project is to demonstrate that wearable IMU motion data can accurately classify different dance movements and trigger their corresponding LED colors. System performance will be evaluated based on classification accuracy, with a simple threshold-based, rule-based classifier serving as the baseline for comparison.
+
+The primary evaluation metric is classification accuracy (%), measured by comparing the system's predicted movement labels against the actual labeled movements across testing trials. This metric will indicate how reliably the system distinguishes between different dance movements.
+
+The dataset consists of recordings from a single participant, with 10 recordings per movement type. Each recording is 30 seconds long and contains repeated movements. Testing is conducted in a fixed, stationary environment to maintain consistent conditions and minimize external variables that could influence IMU measurements.
+
+System performance will be compared against the baseline classifier to determine how reliably the approach distinguishes between movements and triggers the correct LED color for each classification. Important limitations include the use of only one participant and controlled testing conditions, which may limit the generalizability of the results to different users and real-world dance environments.
+
+## Major Findings + Supporting Evidence
+![Original_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+
+![New_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+
+![LOSO_Soft_CM](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+
+![Confused Pairs](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+We also have a table showing the more common misclassifications which is a useful tool to understand where the model can be improved.
+
+# Challenges  
+
+What worked, what did not, limitations, and conclusions.
+
+# Future Works  
+
+Next Steps: More data!  
+1. Movement variations: More motion patterns with different people at different speeds
+2. ML model utilizing video / sound
+3. Whole body motion - not just arms  
+
+Moving forward, one of the next steps is collecting more data to evaluate how well the system generalizes. Our current system provides a foundation, but there are several ways we can expand and improve upon it.  
+
+First, we want to explore more movement variations by collecting data from different people performing a wider range of movements at different speeds. This would help us determine how well our classifier works beyond the movements and participants it was originally trained on.   
+
+Second, we would like to experiment with incorporating video and sound into our machine learning model. Combining multiple forms of input could potentially provide a richer understanding of a dance performance and allow for more dynamic LED responses.  
+
+Third, we want to expand beyond arm movements and explore whole-body motion. Dance involves movement throughout the entire body, so incorporating additional motion data could allow the system to recognize more complex choreography.  
 
 
-**---**
+# Conclusion
+
+To wrap up our project, we believe that art and technology go hand-in-hand, and this project is an example of how the two can come together to create new forms of artistic expression.  
+At the beginning of this project, we asked ourselves: **Can a handheld microcontroller classify a dancer’s movements using IMU data and drive customizable LED patterns fast enough to feel synchronized with the dancer**?  
+Our answer is yes! We successfully brought together motion sensing, machine learning, and LED hardware to create a system that recognizes dance movements and translates them into visual lighting responses.
+
+---
+
+# Midterm Checkpoint
 
 ## Final Scope
 1. LED strip turns on
