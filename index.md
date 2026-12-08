@@ -26,7 +26,8 @@ Main results with readable figures/tables and explanations.
 What worked, what did not, limitations, and conclusions.
 
 ## Contributions
-Riya:
+### Riya
+
 Software Design
 
     -Classifier correctly identifies movement corresponding to IMU data implementation
@@ -42,7 +43,7 @@ Not used:
 Initial dataset collection and training
 
 
-Aditi:
+### Aditi
 
 Hardware Design
 
@@ -62,8 +63,7 @@ Bluetooth implementation due to latency issues, transmitting IMU readings
 
 
 
-References and links to the repository, reproduction instructions, and available artifacts.
-
+[Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)
 
 
 ## Final Scope
