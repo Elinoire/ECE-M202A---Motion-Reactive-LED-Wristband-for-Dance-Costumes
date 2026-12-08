@@ -138,22 +138,22 @@ Our answer is yes! We successfully brought together motion sensing, machine lear
 
 ---
 
-# Midterm Checkpoint
+## Midterm Checkpoint
 
-## Final Scope
+### Final Scope
 1. LED strip turns on
 2. Collection of training data for specific dance moves (vs. general directions)
 3. Classifier correctly identifies movement corresponding to IMU data
 
-## Minimum Deliverable
+### Minimum Deliverable
 A system that can be used during dance and other art performances, that synchronizes the colors of a LED light strip to specific movements.
 
-## Evaluation Plan
+### Evaluation Plan
 1. Baseline: Simple threshold/rule-based classifier on IMU values
 2. Primary metric: Classification accuracy on labeled trials per class, plus LED response latency (ms).
 3. Stress condition: Faster or noisier movement.
 
-## Response to Feedback from Midterm Checkpoint
+### Response to Feedback from Midterm Checkpoint
 **1. When doing continuous dance moves, how is the model classification accuracy, especially considering the 0.56s delay?**
 
 We are working to improve our latency and have decided to work on specific dance moves for lighting changes, so the changes will not happen for every step in the dance.
