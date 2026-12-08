@@ -3,7 +3,7 @@
 //   IMU (~89 Hz) -> WIN-sample window -> features -> random forest -> soft vote -> movement
 //   movement -> color table -> APA102 strip
 //
-// Build: PlatformIO env "wristband". First run `python3 tools/export_model.py` to create model.h.
+// Build: PlatformIO env "wireless". First run `python3 tools/export_model.py` to create model.h.
 
 #include <Arduino.h>
 #include <Wire.h>

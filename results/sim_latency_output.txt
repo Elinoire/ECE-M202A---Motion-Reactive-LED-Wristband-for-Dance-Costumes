@@ -1,0 +1,60 @@
+Loading data and features ...
+  [1/60] data/diagonal_s10_1795323099.csv: 202 windows  [2/60] data/diagonal_s1_1795319524.csv: 202 windows  [3/60] data/diagonal_s2_1795319582.csv: 202 windows  [4/60] data/diagonal_s3_1795319629.csv: 202 windows  [5/60] data/diagonal_s4_1795322829.csv: 202 windows  [6/60] data/diagonal_s5_1795322871.csv: 202 windows  [7/60] data/diagonal_s6_1795322916.csv: 202 windows  [8/60] data/diagonal_s7_1795322959.csv: 202 windows  [9/60] data/diagonal_s8_1795323003.csv: 202 windows  [10/60] data/diagonal_s9_1795323049.csv: 202 windows  [11/60] data/push_s10_1795326416.csv: 202 windows  [12/60] data/push_s1_1795324094.csv: 202 windows  [13/60] data/push_s2_1795324145.csv: 202 windows  [14/60] data/push_s3_1795324192.csv: 202 windows  [15/60] data/push_s4_1795326091.csv: 202 windows  [16/60] data/push_s5_1795326135.csv: 202 windows  [17/60] data/push_s6_1795326178.csv: 202 windows  [18/60] data/push_s7_1795326243.csv: 202 windows  [19/60] data/push_s8_1795326285.csv: 202 windows  [20/60] data/push_s9_1795326370.csv: 202 windows  [21/60] data/rainbow_s10_1795323533.csv: 202 windows  [22/60] data/rainbow_s1_1795319691.csv: 202 windows  [23/60] data/rainbow_s2_1795319745.csv: 202 windows  [24/60] data/rainbow_s3_1795319792.csv: 202 windows  [25/60] data/rainbow_s4_1795323160.csv: 202 windows  [26/60] data/rainbow_s5_1795323209.csv: 202 windows  [27/60] data/rainbow_s6_1795323264.csv: 202 windows  [28/60] data/rainbow_s7_1795323308.csv: 202 windows  [29/60] data/rainbow_s8_1795323434.csv: 202 windows  [30/60] data/rainbow_s9_1795323488.csv: 202 windows  [31/60] data/roll_s10_1795326811.csv: 202 windows  [32/60] data/roll_s1_1795323842.csv: 202 windows  [33/60] data/roll_s2_1795323887.csv: 202 windows  [34/60] data/roll_s3_1795323932.csv: 202 windows  [35/60] data/roll_s4_1795326473.csv: 202 windows  [36/60] data/roll_s5_1795326591.csv: 202 windows  [37/60] data/roll_s6_1795326637.csv: 202 windows  [38/60] data/roll_s7_1795326680.csv: 202 windows  [39/60] data/roll_s8_1795326723.csv: 202 windows  [40/60] data/roll_s9_1795326766.csv: 202 windows  [41/60] data/still_s10_1795322700.csv: 203 windows  [42/60] data/still_s1_1795322569.csv: 203 windows  [43/60] data/still_s2_1795322612.csv: 203 windows  [44/60] data/still_s3_1795322656.csv: 203 windows  [45/60] data/still_s4_1795322202.csv: 203 windows  [46/60] data/still_s5_1795322257.csv: 203 windows  [47/60] data/still_s6_1795322304.csv: 203 windows  [48/60] data/still_s7_1795322347.csv: 203 windows  [49/60] data/still_s8_1795322410.csv: 203 windows  [50/60] data/still_s9_1795322453.csv: 203 windows  [51/60] data/sweep_s10_1795327163.csv: 202 windows  [52/60] data/sweep_s1_1795323672.csv: 202 windows  [53/60] data/sweep_s2_1795323722.csv: 202 windows  [54/60] data/sweep_s3_1795323765.csv: 202 windows  [55/60] data/sweep_s4_1795326872.csv: 202 windows  [56/60] data/sweep_s5_1795326919.csv: 202 windows  [57/60] data/sweep_s6_1795326978.csv: 202 windows  [58/60] data/sweep_s7_1795327026.csv: 202 windows  [59/60] data/sweep_s8_1795327077.csv: 202 windows  [60/60] data/sweep_s9_1795327121.csv: 202 windows                                                                                session s1: 6 classes, 30 transitions
+session s10: 6 classes, 30 transitions
+session s2: 6 classes, 30 transitions
+session s3: 6 classes, 30 transitions
+session s4: 6 classes, 30 transitions
+session s5: 6 classes, 30 transitions
+session s6: 6 classes, 30 transitions
+session s7: 6 classes, 30 transitions
+session s8: 6 classes, 30 transitions
+session s9: 6 classes, 30 transitions
+saved 3600 trials to results/sim_trials.csv
+
+==============================================================================
+3600 trials, 3600 used (the model had settled on A before the cut)
+recipe +gravity+aug | stride 12 samples = 135 ms | window 30 samples = 337 ms
+official switch reached B: 100% of trials
+ended on B: 100% | wrong color target at some point: 20% | wrong official movement at some point: 2%
+
+ms after the movement starts (10th / median / 90th percentile, trials that got there)
+  color target switches      169   329   425   (n=3600)
+  color 10% of the way       169   329   425   (n=3600)
+  color 90% of the way       393   553   650   (n=3600)
+  official switch            326   438   551   (n=3600)
+  color target leads official by 127 ms (median); 86% of trials the target was earlier
+
+per transition (median ms; reach = share of trials where official reached B)
+  from        to           reach  target  fade10  fade90 official
+  still       diagonal      100%     201     201     425      337
+  still       sweep         100%     137     137     361      337
+  rainbow     diagonal      100%     249     249     473      354
+  still       rainbow       100%     281     281     505      360
+  still       push          100%     281     281     505      371
+  sweep       diagonal      100%     217     217     441      382
+  push        rainbow       100%     249     249     473      388
+  rainbow     roll          100%     281     281     505      388
+  roll        diagonal      100%     233     233     457      393
+  still       roll          100%     345     345     569      393
+  push        diagonal      100%     249     249     473      404
+  sweep       roll          100%     297     297     521      404
+  push        roll          100%     297     297     521      416
+  rainbow     push          100%     321     321     545      427
+  sweep       push          100%     329     329     553      438
+  diagonal    roll          100%     329     329     553      449
+  sweep       rainbow       100%     361     361     585      449
+  diagonal    push          100%     297     297     521      472
+  rainbow     sweep         100%     361     361     585      472
+  roll        push          100%     345     345     569      472
+  roll        sweep         100%     361     361     585      472
+  roll        rainbow       100%     361     361     585      483
+  push        sweep         100%     361     361     585      489
+  roll        still         100%     401     401     625      494
+  diagonal    sweep         100%     361     361     585      500
+  diagonal    rainbow       100%     361     361     593      506
+  diagonal    still         100%     401     401     625      506
+  push        still         100%     393     393     617      506
+  rainbow     still         100%     401     401     625      517
+  sweep       still         100%     401     401     625      522
+
+These are splice-based best-case estimates, not measurements on the board.

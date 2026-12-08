@@ -1,0 +1,186 @@
+Computing features (including augmented copies)...
+  [1/60] data/diagonal_s10_1795323099.csv: 202 windows  [2/60] data/diagonal_s1_1795319524.csv: 202 windows  [3/60] data/diagonal_s2_1795319582.csv: 202 windows  [4/60] data/diagonal_s3_1795319629.csv: 202 windows  [5/60] data/diagonal_s4_1795322829.csv: 202 windows  [6/60] data/diagonal_s5_1795322871.csv: 202 windows  [7/60] data/diagonal_s6_1795322916.csv: 202 windows  [8/60] data/diagonal_s7_1795322959.csv: 202 windows  [9/60] data/diagonal_s8_1795323003.csv: 202 windows  [10/60] data/diagonal_s9_1795323049.csv: 202 windows  [11/60] data/push_s10_1795326416.csv: 202 windows  [12/60] data/push_s1_1795324094.csv: 202 windows  [13/60] data/push_s2_1795324145.csv: 202 windows  [14/60] data/push_s3_1795324192.csv: 202 windows  [15/60] data/push_s4_1795326091.csv: 202 windows  [16/60] data/push_s5_1795326135.csv: 202 windows  [17/60] data/push_s6_1795326178.csv: 202 windows  [18/60] data/push_s7_1795326243.csv: 202 windows  [19/60] data/push_s8_1795326285.csv: 202 windows  [20/60] data/push_s9_1795326370.csv: 202 windows  [21/60] data/rainbow_s10_1795323533.csv: 202 windows  [22/60] data/rainbow_s1_1795319691.csv: 202 windows  [23/60] data/rainbow_s2_1795319745.csv: 202 windows  [24/60] data/rainbow_s3_1795319792.csv: 202 windows  [25/60] data/rainbow_s4_1795323160.csv: 202 windows  [26/60] data/rainbow_s5_1795323209.csv: 202 windows  [27/60] data/rainbow_s6_1795323264.csv: 202 windows  [28/60] data/rainbow_s7_1795323308.csv: 202 windows  [29/60] data/rainbow_s8_1795323434.csv: 202 windows  [30/60] data/rainbow_s9_1795323488.csv: 202 windows  [31/60] data/roll_s10_1795326811.csv: 202 windows  [32/60] data/roll_s1_1795323842.csv: 202 windows  [33/60] data/roll_s2_1795323887.csv: 202 windows  [34/60] data/roll_s3_1795323932.csv: 202 windows  [35/60] data/roll_s4_1795326473.csv: 202 windows  [36/60] data/roll_s5_1795326591.csv: 202 windows  [37/60] data/roll_s6_1795326637.csv: 202 windows  [38/60] data/roll_s7_1795326680.csv: 202 windows  [39/60] data/roll_s8_1795326723.csv: 202 windows  [40/60] data/roll_s9_1795326766.csv: 202 windows  [41/60] data/still_s10_1795322700.csv: 203 windows  [42/60] data/still_s1_1795322569.csv: 203 windows  [43/60] data/still_s2_1795322612.csv: 203 windows  [44/60] data/still_s3_1795322656.csv: 203 windows  [45/60] data/still_s4_1795322202.csv: 203 windows  [46/60] data/still_s5_1795322257.csv: 203 windows  [47/60] data/still_s6_1795322304.csv: 203 windows  [48/60] data/still_s7_1795322347.csv: 203 windows  [49/60] data/still_s8_1795322410.csv: 203 windows  [50/60] data/still_s9_1795322453.csv: 203 windows  [51/60] data/sweep_s10_1795327163.csv: 202 windows  [52/60] data/sweep_s1_1795323672.csv: 202 windows  [53/60] data/sweep_s2_1795323722.csv: 202 windows  [54/60] data/sweep_s3_1795323765.csv: 202 windows  [55/60] data/sweep_s4_1795326872.csv: 202 windows  [56/60] data/sweep_s5_1795326919.csv: 202 windows  [57/60] data/sweep_s6_1795326978.csv: 202 windows  [58/60] data/sweep_s7_1795327026.csv: 202 windows  [59/60] data/sweep_s8_1795327077.csv: 202 windows  [60/60] data/sweep_s9_1795327121.csv: 202 windows                                                                                60 files | 12130 windows | 90 candidate features | classes: [np.str_('diagonal'), np.str_('push'), np.str_('rainbow'), np.str_('roll'), np.str_('still'), np.str_('sweep')]
+
+Running 'base+shape' (61 features, aug=False) ...
+
+Running '+gravity' (74 features, aug=False) ...
+
+Running '+gravity+aug' (74 features, aug=True) ...
+
+Running '+gravity+phase+aug' (82 features, aug=True) ...
+
+======================================================================
+recipe                    LOSO  LOSO+soft  flips/min raw  -> soft
+base+shape               0.988      0.999            8.3      0.3
++gravity                 0.986      0.999            9.1      0.3
++gravity+aug             0.987      0.999            8.1      0.3
++gravity+phase+aug       0.987      0.999            8.6      0.3
+======================================================================
+
+Best by raw LOSO: 'base+shape'. Detailed results follow.
+
+--- LOSO, 'base+shape' ---
+  s1             acc 0.959
+  s10            acc 0.990
+  s2             acc 0.985
+  s3             acc 0.994
+  s4             acc 0.972
+  s5             acc 0.995
+  s6             acc 0.995
+  s7             acc 0.988
+  s8             acc 0.999
+  s9             acc 0.998
+  overall        acc 0.988
+              precision    recall  f1-score   support
+
+    diagonal      0.964     0.986     0.975      2020
+        push      0.989     0.981     0.985      2020
+     rainbow      0.994     0.989     0.992      2020
+        roll      0.984     0.983     0.983      2020
+       still      1.000     1.000     1.000      2030
+       sweep      0.996     0.987     0.991      2020
+
+    accuracy                          0.988     12130
+   macro avg      0.988     0.988     0.988     12130
+weighted avg      0.988     0.988     0.988     12130
+
+Confusion matrix (rows = true, cols = predicted):
+labels: ['diagonal', 'push', 'rainbow', 'roll', 'still', 'sweep']
+[[1992    4    3   15    0    6]
+ [  21 1981    5   13    0    0]
+ [  19    1 1998    1    0    1]
+ [  17   15    1 1985    0    2]
+ [   0    0    0    0 2030    0]
+ [  18    2    3    4    0 1993]]
+
+--- LOSO + soft vote (firmware settings), 'base+shape' ---
+  s1             acc 0.993
+  s10            acc 1.000
+  s2             acc 1.000
+  s3             acc 1.000
+  s4             acc 0.998
+  s5             acc 0.998
+  s6             acc 1.000
+  s7             acc 1.000
+  s8             acc 1.000
+  s9             acc 1.000
+  overall        acc 0.999
+              precision    recall  f1-score   support
+
+    diagonal      0.994     1.000     0.997      2020
+        push      1.000     0.996     0.998      2020
+     rainbow      1.000     0.999     0.999      2020
+        roll      1.000     1.000     1.000      2020
+       still      1.000     1.000     1.000      2030
+       sweep      1.000     0.999     1.000      2020
+
+    accuracy                          0.999     12130
+   macro avg      0.999     0.999     0.999     12130
+weighted avg      0.999     0.999     0.999     12130
+
+Confusion matrix (rows = true, cols = predicted):
+labels: ['diagonal', 'push', 'rainbow', 'roll', 'still', 'sweep']
+[[2020    0    0    0    0    0]
+ [   8 2012    0    0    0    0]
+ [   3    0 2017    0    0    0]
+ [   0    0    0 2020    0    0]
+ [   0    0    0    0 2030    0]
+ [   2    0    0    0    0 2018]]
+
+--- most confused pairs (LOSO, raw predictions) ---
+  movement A    movement B     swapped
+  diagonal      roll              0.8%
+  push          roll              0.7%
+  diagonal      push              0.6%
+  diagonal      sweep             0.6%
+  diagonal      rainbow           0.5%
+  roll          sweep             0.1%
+  push          rainbow           0.1%
+  rainbow       sweep             0.1%
+  (the board's smoothing hides many of these, but the top pairs are the colors most likely to flash into each other)
+
+--- weakest sessions (LOSO, raw predictions) ---
+labels: ['diagonal', 'push', 'rainbow', 'roll', 'still', 'sweep']
+
+  s1: acc 0.959  (rows = true, cols = predicted)
+[[198   0   2   2   0   0]
+ [ 16 170   5  11   0   0]
+ [  8   0 194   0   0   0]
+ [  4   1   1 196   0   0]
+ [  0   0   0   0 203   0]
+ [  0   0   0   0   0 202]]
+
+  s4: acc 0.972  (rows = true, cols = predicted)
+[[200   0   0   1   0   1]
+ [  0 202   0   0   0   0]
+ [  2   0 200   0   0   0]
+ [  4   6   0 190   0   2]
+ [  0   0   0   0 203   0]
+ [ 11   2   1   4   0 184]]
+
+  s2: acc 0.985  (rows = true, cols = predicted)
+[[191   2   0   9   0   0]
+ [  0 202   0   0   0   0]
+ [  3   0 198   0   0   1]
+ [  2   1   0 199   0   0]
+ [  0   0   0   0 203   0]
+ [  0   0   0   0   0 202]]
+
+--- 10 worst recordings (LOSO, raw predictions) ---
+    acc  session true label  mostly predicted as     file
+   0.84  s1      push        diagonal (8%)           data/push_s1_1795324094.csv
+   0.91  s4      sweep       diagonal (5%)           data/sweep_s4_1795326872.csv
+   0.94  s4      roll        push (3%)               data/roll_s4_1795326473.csv
+   0.95  s2      diagonal    roll (4%)               data/diagonal_s2_1795319582.csv
+   0.96  s1      rainbow     diagonal (4%)           data/rainbow_s1_1795319691.csv
+   0.96  s7      roll        diagonal (2%)           data/roll_s7_1795326680.csv
+   0.97  s1      roll        diagonal (2%)           data/roll_s1_1795323842.csv
+   0.98  s10     rainbow     diagonal (2%)           data/rainbow_s10_1795323533.csv
+   0.98  s1      diagonal    rainbow (1%)            data/diagonal_s1_1795319524.csv
+   0.98  s3      diagonal    roll (1%)               data/diagonal_s3_1795319629.csv
+
+--- flicker: raw vs soft vote (LOSO) ---
+  method                             accuracy  flips/min
+  raw                                   0.988        8.3
+  soft vote (firmware settings)         0.999        0.3
+  soft a=0.5 margin=0.12                0.997        1.1
+  soft a=0.5 margin=0.2                 0.998        0.6
+  soft a=0.5 margin=0.3                 0.999        0.2
+  soft a=0.6 margin=0.12                0.999        0.6
+  soft a=0.6 margin=0.2                 0.999        0.2
+  soft a=0.6 margin=0.3                 0.999        0.1
+  soft a=0.7 margin=0.12                0.999        0.3
+  soft a=0.7 margin=0.2                 0.999        0.1
+  soft a=0.7 margin=0.3                 1.000        0.0
+  (higher alpha / margin = fewer flips but slower to react; hold = 2 predictions, min_score = 0.3)
+
+--- fast switch on top of soft vote (LOSO) ---
+  method                             accuracy  flips/min
+  a=0.6 m=0.3 fast=None                 0.999        0.1
+  a=0.6 m=0.3 fast=0.65                 0.999        0.1
+  a=0.6 m=0.3 fast=0.55                 0.999        0.2
+  a=0.6 m=0.3 fast=0.5                  0.999        0.2
+  a=0.7 m=0.3 fast=None                 1.000        0.0
+  a=0.7 m=0.3 fast=0.65                 1.000        0.0
+  a=0.7 m=0.3 fast=0.55                 1.000        0.0
+  a=0.7 m=0.3 fast=0.5                  1.000        0.0
+  (fast margin = 0.15; lower fast_score = earlier switches. Pick the lowest value whose accuracy and flips/min stay close to the fast=None row.)
+
+Top 15 features for 'base+shape':
+  min_az                0.0544
+  std_amag              0.0486
+  acc_corr_yz           0.0482
+  std_az                0.0389
+  std_ay                0.0387
+  mean_gmag             0.0355
+  energy_gz             0.0345
+  min_ax                0.0339
+  energy_gy             0.0319
+  std_gz                0.0310
+  energy_gmag           0.0298
+  rough_gy              0.0283
+  std_gy                0.0274
+  min_ay                0.0273
+  min_amag              0.0255
+
+Only port a feature group to the firmware if it helps LOSO by a clear margin (several points).

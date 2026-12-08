@@ -1,8 +1,8 @@
-"""Record labeled IMU data from the wristband over serial.
+"""Record labeled IMU data from the arduino over serial.
 
 Usage:
-    python3 tools/collect.py sweep --session s1 --seconds 30
-    python3 tools/collect.py still --session s1 --port /dev/cu.usbmodem101
+    python3 src/train/collect.py push --session s1 --seconds 30
+    python3 src/train/collect.py still --session s1 --port /dev/cu.usbmodem101
 
 Close the PlatformIO serial monitor first (only one program can hold the port).
 Output: data/<label>_<session>_<timestamp>.csv

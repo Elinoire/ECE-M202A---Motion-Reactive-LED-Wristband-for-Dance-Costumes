@@ -1,8 +1,7 @@
 #pragma once
 // Minimal APA102 / DotStar driver over hardware SPI.
 // Nano 33 BLE wiring: strip DI -> D11 (MOSI), strip CI -> D13 (SCK).
-// The strip wants 5 V power and 5 V-level signals. Use a level shifter on D11 and D13,
-// power the strip from its own 5 V supply, and connect its GND to the Nano's GND.
+// The strip wants 5 V power.
 //
 // show() builds the whole frame in a buffer and sends it with ONE SPI call. Sending it a byte at a
 // time (SPI.transfer(byte) in a loop) took ~5.6 ms for 60 LEDs on this core; one buffered transfer
