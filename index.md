@@ -70,7 +70,7 @@ The main contribution is an integrated, single-board movement-recognition and li
 # Technical Approach  
 ## System Overview  
 
-![System Overview](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAXVA2D2ikMBgzE_oJpxLJcmruZY9cX_usFkdUWSaBF2-a3qBRnqgodJY&s=10)  
+![System Overview](./images/project_architectuure_img.png)  
 
 The system follows a two-stage workflow consisting of offline model development and real-time embedded execution. During development, motion data is recorded and labeled, then used to train and evaluate a random forest classifier in Python. The trained model is exported as a C++ header and uploaded to the Arduino Nano 33 BLE Sense Rev2, allowing the entire system to operate independently during performances without a laptop or external operator. In real time, the onboard IMU samples movement at approximately 89 Hz, and the resulting data is divided into short windows for feature extraction and classification of six distinct movements. Predictions are smoothed over time to reduce flickering before triggering corresponding colors on a 60-LED APA102 strip. The design addresses the microcontroller’s limited memory and processing capabilities, real-time timing requirements, and power constraints by using a computationally efficient classifier and limiting LED brightness. A central design challenge is balancing prediction stability against latency to ensure lighting remains both consistent and responsive to movement.
 
