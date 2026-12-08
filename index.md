@@ -9,7 +9,7 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 ~~
 
-~~Project title, number, team members,~~ and a short plain-language summary.
+~~Project title, number, team members, and a short plain-language summary.~~
 
 ~~Problem, motivation, relevant prior work, and your contribution.~~
 
@@ -126,13 +126,10 @@ One of the biggest challenges we faced was balancing classification accuracy wit
 
 To address this, we implemented several improvements:
 
-Soft-voting smoothing: Averaged classification predictions over time to reduce sudden label changes. On the original movement set, this improved accuracy from 85% to 88% and reduced label flips from 11 to 2.9 per minute.
-
-Redesigned movement classes: We changed the original generic movements to six more distinguishable dance gestures: Push, Roll, Rainbow, Sweep, Diagonal, and Still. This allowed us to use shorter observation windows without sacrificing accuracy.
-
-Shorter windows and strides: We reduced the final observation window to 30 samples and set the prediction stride to 0.135 seconds, allowing the system to update its predictions more frequently. We also adjusted the smoothing parameters to maintain stability with the shorter window.
-
-LED fading: We implemented smoother transitions between LED colors so that the strip could begin visually transitioning before the official classification changed, helping make the system feel more responsive.
+- **Soft-voting smoothing**: Averaged classification predictions over time to reduce sudden label changes. On the original movement set, this improved accuracy from 85% to 88% and reduced label flips from 11 to 2.9 per minute.
+- **Redesigned movement classes**: We changed the original generic movements to six more distinguishable dance gestures: Push, Roll, Rainbow, Sweep, Diagonal, and Still. This allowed us to use shorter observation windows without sacrificing accuracy.
+- **Shorter windows and strides**: We reduced the final observation window to 30 samples and set the prediction stride to 0.135 seconds, allowing the system to update its predictions more frequently. We also adjusted the smoothing parameters to maintain stability with the shorter window.
+- **LED fading**: We implemented smoother transitions between LED colors so that the strip could begin visually transitioning before the official classification changed, helping make the system feel more responsive.
 
 These improvements produced significant results. Using leave-one-session-out testing across 10 recording sessions, the final classifier achieved 98.7% accuracy on unseen sessions, increasing to 99.9% after smoothing. Label flips during steady movement decreased from 8.1 to just 0.3 per minute. The final system uses a 30-sample observation window and generates a new prediction every 0.135 seconds. In simulation, the LED strip begins changing color approximately 0.33 seconds after a movement starts.
 
