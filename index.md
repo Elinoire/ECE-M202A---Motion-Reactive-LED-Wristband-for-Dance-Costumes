@@ -5,20 +5,9 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 # Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
-## Summary
-An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
+[Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)
 
-## Team
-Riya Gupta
-
-Aditi Katragadda
-
-## Problem & Motivation
-
-## Relevant prior work
-
-## Contributions
-Project title, number, team members, and a short plain-language summary.
+~~Project title, number, team members,~~ and a short plain-language summary.
 
 Problem, motivation, relevant prior work, and your contribution.
 
@@ -30,25 +19,36 @@ Main results with readable figures/tables and explanations.
 
 What worked, what did not, limitations, and conclusions.
 
+## Summary
+An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
+
+---
+
+## Team  
+Riya Gupta  
+Aditi Katragadda  
+
+---
+
+## Problem & Motivation
+
+## Relevant prior work
+
+## Contributions
+
+
 ## Contributions   
 ### Riya  
 Software Design  
 
 Classifier correctly identifies movement corresponding to IMU data implementation
-    
-        * collect.py
+- collect.py
+- train.py
+- export_model.py
         
-        * train.py
-        
-        * export_model.py
-        
-Not used:
+*Not used:* Initial dataset collection and training  
 
-Initial dataset collection and training
-
-
-### Aditi
-
+### Aditi  
 Hardware Design  
 1. LED strip turns on
 2. Design is wearable  
@@ -56,12 +56,10 @@ Hardware Design
     Portable battery        
 3. Current implementation training dataset collection  
 
-Not used:  
-Bluetooth implementation due to latency issues, transmitting IMU readings
+*Not used:*  Bluetooth implementation due to latency issues, transmitting IMU readings
 
 
 
-[Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)
 
 
 ## Final Scope
@@ -77,7 +75,7 @@ A system that can be used during dance and other art performances, that synchron
 2. Primary metric: Classification accuracy on labeled trials per class, plus LED response latency (ms).
 3. Stress condition: Faster or noisier movement.
 
-## Response to Feedback
+## Response to Feedback from Midterm Checkpoint
 **1. When doing continuous dance moves, how is the model classification accuracy, especially considering the 0.56s delay?**
 
 We are working to improve our latency and have decided to work on specific dance moves for lighting changes, so the changes will not happen for every step in the dance.
