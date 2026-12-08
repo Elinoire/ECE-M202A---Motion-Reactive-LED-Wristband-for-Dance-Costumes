@@ -78,8 +78,8 @@ On Windows, use `python` instead of `python3`.
 
 | need | where |
 |---|---|
-| Reproduce the results, data description, hardware, flashing, tuning, troubleshooting | [`REPRODUCING.md`](REPRODUCING.md) |
-| Who did what | [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) |
+| Reproduce the results, data description, hardware, flashing, tuning, troubleshooting | REPRODUCING.md |
+| Who did what | CONTRIBUTIONS.md |
 | Slides | project website, docs |
 
 ## Credits
