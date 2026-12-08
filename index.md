@@ -12,6 +12,46 @@ Riya Gupta
 
 Aditi Katragadda
 
+
+Project title, number, team members, and a short plain-language summary.
+
+Problem, motivation, relevant prior work, and your contribution.
+
+Technical approach, architecture, and important assumptions.
+
+Evaluation setup, metrics, comparisons, and experimental conditions.
+
+Main results with readable figures/tables and explanations.
+
+What worked, what did not, limitations, and conclusions.
+
+## Contributions
+Riya:
+Software Design
+    -Classifier correctly identifies movement corresponding to IMU data implementation
+        +collect.py
+        +train.py
+        +export_model.py
+Not used:
+Initial dataset collection and training
+
+Aditi:
+Aditi:
+Hardware Design
+    -LED strip turns on
+    -Design is wearable
+        +Handheld device
+        +Portable battery
+Current implementation training dataset collection
+Not used:
+Bluetooth implementation due to latency issues, transmitting IMU readings
+
+
+
+References and links to the repository, reproduction instructions, and available artifacts.
+
+
+
 ## Final Scope
 1. LED strip turns on
 2. Collection of training data for specific dance moves (vs. general directions)
