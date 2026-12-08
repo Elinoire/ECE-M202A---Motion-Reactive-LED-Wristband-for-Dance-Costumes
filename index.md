@@ -1,9 +1,9 @@
 ---
 layout: default
-title: Project 3 - Motion-Reactive LED Wristband for Dance Costumes
+title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 ---
 
-# Motion-Reactive LED Wristband
+# Motion-Reactive LED Wearable
 
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
 
