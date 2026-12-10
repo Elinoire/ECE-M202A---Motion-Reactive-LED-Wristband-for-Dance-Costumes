@@ -5,8 +5,9 @@ title: Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
 # Project 3 - Motion-Reactive LED Wearable for Dance Costumes
 
-[Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)
-[Demo Vido](https://drive.google.com/file/d/1Q_0_knSmeOoF4hA1agnfhsS_kjGTKY2K/view?usp=sharing)
+[Github Repository](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes)  
+[Reproduction Instructions](https://github.com/Elinoire/ECE-M202A---Motion-Reactive-LED-Wristband-for-Dance-Costumes/blob/main/Reproducing.md)  
+[Demo Vido](https://drive.google.com/file/d/1Q_0_knSmeOoF4hA1agnfhsS_kjGTKY2K/view?usp=sharing)  
 
 ## Summary
 An Arduino Nano 33 BLE Sense Rev2 worn on the wrist streams IMU data, and a classifier that distinguishes different dance moves, and lights an APA102 LED strip in a different color for each chosen movement.
