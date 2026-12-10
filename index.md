@@ -56,13 +56,13 @@ The main contribution is an integrated, single-board movement-recognition and li
 # Technical Approach  
 ## System Overview  
 
-![System Overview](./images/project_architectuure_img.png)  
+![System Overview](./docs/project_architectuure_img.png)  
 
 The system follows a two-stage workflow consisting of offline model development and real-time embedded execution. During development, motion data is recorded and labeled, then used to train and evaluate a random forest classifier in Python. The trained model is exported as a C++ header and uploaded to the Arduino Nano 33 BLE Sense Rev2, allowing the entire system to operate independently during performances without a laptop or external operator. In real time, the onboard IMU samples movement at approximately 89 Hz, and the resulting data is divided into short windows for feature extraction and classification of six distinct movements. Predictions are smoothed over time to reduce flickering before triggering corresponding colors on a 60-LED APA102 strip. The design addresses the microcontroller’s limited memory and processing capabilities, real-time timing requirements, and power constraints by using a computationally efficient classifier and limiting LED brightness. A central design challenge is balancing prediction stability against latency to ensure lighting remains both consistent and responsive to movement.
 
 ## Firmware Pipeline  
 
-![Firmware Pipeline](./images/firmware_pipeline.png)  
+![Firmware Pipeline](./docs/firmware_pipeline.png)  
 
 The firmware uses a 30-sample ring buffer, representing approximately 0.33 seconds of motion, and generates a new prediction every 12 samples (approximately 0.135 seconds). For each window, extracted features are processed by a 50-tree random forest, which outputs the proportion of trees voting for each movement. To prevent flickering caused by fluctuating predictions, soft voting averages these confidence scores over time, and the official movement classification changes only when a new movement clearly leads. A second, faster average controls the LED colors, allowing them to begin fading toward a likely new movement before the official classification changes. This approach balances responsiveness and stability. Simulated playback of recorded movements showed that color changes typically begin within 0.1–0.3 seconds and finish within approximately 0.55 seconds, while the official classification follows about 0.135 seconds later. However, the faster color response occasionally produces incorrect temporary transitions (20% versus 2% for official classifications). *These are simulated best-case results, not measurements from the physical hardware.*
 
@@ -97,16 +97,16 @@ Another important finding is the tradeoff between classification accuracy and re
 On the other hand, allowing more time for the classifier to process movement data may help improve classification reliability, but it can introduce additional latency between the dancer's movement and the LED response.  
 This creates an important balance between speed and accuracy. For a dance performance, both matter. Even if the system correctly identifies a movement, the lighting response may not feel synchronized if it happens too late.  
 
-![Original_CM](./images/old_cm.png)  
+![Original_CM](./docs/old_cm.png)  
 This is the original confusion matrix for movement classification for still, updown, leftright, and rotate. We had a high accuracy but this system had high latency, measured at 0.56 seconds.
 
-![New_CM](./images/training_cm.png)  
+![New_CM](./docs/training_cm.png)  
 For the new confusion matrix the movements are still, diagonal, sweep, rainbow, push, and roll. As can be seen in the image, accuracy decreased. To adjust for latency we reduced from a 10 window stride to a 5 window stride. While this improved overall latency, accuracy was affected.
 
-![LOSO_Soft_CM](./images/LOSO_Soft_cm.png)  
+![LOSO_Soft_CM](./docs/LOSO_Soft_cm.png)  
 Using LOSO and soft voting we were able to improve accuracy while also maintaining the lower latency.
 
-![Confused Pairs](./images/confused_pairs.png)  
+![Confused Pairs](./docs/confused_pairs.png)  
 We also have a table showing the more common misclassification pairs which is a useful tool to understand where the model can be improved.
 
 # Challenges  
